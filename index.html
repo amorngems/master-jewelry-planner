@@ -255,6 +255,24 @@ header .pri:hover{background:linear-gradient(180deg,#fff,#f1f4f9);box-shadow:0 1
 .pvx{position:absolute;top:4px;right:4px;min-height:26px;width:26px;padding:0;border-radius:50%;font-size:16px;line-height:1;background:#fffffff0}
 .card .th{position:relative}
 .cnt{position:absolute;right:8px;bottom:8px;background:#1c2e4ad9;color:#fff;font-size:12px;border-radius:999px;padding:2px 10px}
+
+/* smooth + stable */
+html{scroll-behavior:smooth}
+#toast{display:block!important;opacity:0;transform:translate(-50%,12px);transition:opacity .25s,transform .25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#netBar{position:fixed;top:0;left:0;right:0;z-index:30;background:#b5544f;color:#fff;text-align:center;font-size:13px;padding:6px;transform:translateY(-100%);transition:transform .3s}
+body.offline #netBar{transform:none}
+body.saving #addBtn::before{content:"";position:absolute;right:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#9fb3d1;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+dialog[open]{animation:dlgIn .22s cubic-bezier(.2,.8,.2,1)}
+dialog[open]::backdrop{animation:fadeIn .22s}
+@keyframes dlgIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}}
+.card .th img{opacity:0;transition:opacity .35s}
+.card .th img.ld{opacity:1}
+#app:not([hidden]){animation:fadeIn .3s}
+.auth .authBox{animation:dlgIn .3s cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop,#app,.auth .authBox,body.saving #addBtn::before{animation:none}#toast,#netBar,.card .th img{transition:none}}
 </style>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
@@ -352,6 +370,7 @@ header .pri:hover{background:linear-gradient(180deg,#fff,#f1f4f9);box-shadow:0 1
   </div>
 </form></dialog>
 <div id="toast" role="status"></div>
+<div id="netBar" role="status" aria-live="polite"></div>
 
 <script type="module">
 {
@@ -372,7 +391,7 @@ const fmt=s=>{if(!s)return"ยังไม่กำหนดวัน";const d=p
 let items=[],editing=null,sb=null,me=null,chan=null;
 for(const [k,v] of ST) $("fStatus").insertAdjacentHTML("beforeend",`<option value="${k}">${v}</option>`);
 
-function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2500)}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600)}
 function isLate(it){return it.status!=="done"&&it.date&&it.date<ymd(new Date())}
 function isToday(it){return it.status!=="done"&&it.date===ymd(new Date())}
 function gcal(it){
@@ -387,8 +406,10 @@ function thumb(it){
   const n=mediaOf(it).length,cnt=n>1?`<span class="cnt">${n} ไฟล์</span>`:"";
   const src=mediaUrl(it.thumb);
   if(!src)return `<div class="th ph" data-edit="${esc(it.id)}"><span>กำลังโหลดรูป…</span></div>`;
-  return `<div class="th" data-edit="${esc(it.id)}">${(it.thumbType||"").startsWith("video")?`<video src="${esc(src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(src)}" alt="">`}${cnt}</div>`;
+  return `<div class="th" data-edit="${esc(it.id)}">${(it.thumbType||"").startsWith("video")?`<video src="${esc(src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ld')">`}${cnt}</div>`;
 }
+let rq=0,first=true;
+function schedule(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;try{render()}catch(e){console.error(e)}})}
 function render(){
   const q=$("q").value.trim().toLowerCase(),fp=$("fPlat").value;
   const list=items.filter(it=>(!fp||(it.plats||[]).includes(fp))&&(!q||[it.title,it.cap,it.file,it.brief].join(" ").toLowerCase().includes(q)));
@@ -429,35 +450,60 @@ function card(it){
   </div></div>`;
 }
 
-// storage (Supabase)
+// storage (Supabase) — retries, rollback on failure, live reconnect
 const urls={},urlWait={};
 function mediaUrl(path){
   if(!path)return"";const u=urls[path];if(u&&u.exp>Date.now())return u.url;
-  if(!urlWait[path]){urlWait[path]=1;sb.storage.from("media").createSignedUrl(path,3600).then(({data})=>{delete urlWait[path];if(data?.signedUrl){urls[path]={url:data.signedUrl,exp:Date.now()+3300e3};render();if($("dlg").open)renderPrev()}})}
+  if(!urlWait[path]){urlWait[path]=1;
+    sb.storage.from("media").createSignedUrl(path,3600).then(({data})=>{
+      if(data?.signedUrl){urls[path]={url:data.signedUrl,exp:Date.now()+3300e3};schedule();if($("dlg").open)renderPrev()}
+      setTimeout(()=>delete urlWait[path],data?.signedUrl?0:15000)}).catch(()=>setTimeout(()=>delete urlWait[path],15000))}
   return"";
 }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function retry(fn,tries=3){let last;for(let i=0;i<tries;i++){try{const r=await fn();if(!r?.error)return r;last=r;
+    if(/jwt|auth|permission|policy|ไม่มีสิทธิ์/i.test(r.error.message||""))return r}catch(e){last={error:e}}await sleep(600*2**i)}return last}
+let pending=0;
+function busy(d){pending+=d;document.body.classList.toggle("saving",pending>0)}
 async function save(it){
-  const i=items.findIndex(x=>x.id===it.id);if(i<0)items.push(it);else items[i]=it;render();
-  const {error}=await sb.from("posts").upsert({id:it.id,data:it,updated_at:new Date().toISOString()});
-  if(error)toast("บันทึกไม่สำเร็จ ลองอีกครั้ง");
+  it.rev=Date.now();
+  const i=items.findIndex(x=>x.id===it.id),prev=i<0?null:items[i];
+  if(i<0)items.push(it);else items[i]=it;schedule();
+  busy(1);const r=await retry(()=>sb.from("posts").upsert({id:it.id,data:it,updated_at:new Date().toISOString()}));busy(-1);
+  if(r?.error){const j=items.findIndex(x=>x.id===it.id);if(j>=0&&items[j].rev===it.rev){if(prev)items[j]=prev;else items.splice(j,1)}schedule();
+    toast(navigator.onLine?"บันทึกไม่สำเร็จ ข้อมูลถูกคืนค่าเดิม ลองอีกครั้ง":"ออฟไลน์อยู่ บันทึกไม่สำเร็จ");return false}
+  return true;
 }
 async function remove(id){
-  const it=items.find(x=>x.id===id);items=items.filter(x=>x.id!==id);render();
-  const {error}=await sb.from("posts").delete().eq("id",id);if(error)toast("ลบไม่สำเร็จ");
-  else{const ps=mediaOf(it).map(m=>m.path);if(ps.length)sb.storage.from("media").remove(ps)}
+  const it=items.find(x=>x.id===id);items=items.filter(x=>x.id!==id);schedule();
+  busy(1);const r=await retry(()=>sb.from("posts").delete().eq("id",id));busy(-1);
+  if(r?.error){if(it){items.push(it);schedule()}toast("ลบไม่สำเร็จ ลองอีกครั้ง");return}
+  const ps=mediaOf(it).map(m=>m.path);if(ps.length)sb.storage.from("media").remove(ps);
 }
-async function loadAll(){
-  const {data,error}=await sb.from("posts").select("data");
-  if(error){$("storeNote").textContent="โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า";return}
-  items=data.map(r=>r.data);render();$("storeNote").textContent="";
+let loading=null;
+function loadAll(){
+  if(loading)return loading;
+  loading=(async()=>{const r=await retry(()=>sb.from("posts").select("data"));loading=null;
+    if(r?.error){$("storeNote").textContent="โหลดข้อมูลไม่สำเร็จ กำลังลองใหม่…";setTimeout(loadAll,5000);return}
+    items=r.data.map(x=>x.data);first=false;schedule();$("storeNote").textContent=""})();
+  return loading;
 }
+let liveTry=0,liveTimer=null;
 function live(){
-  chan?.unsubscribe();
+  clearTimeout(liveTimer);chan&&sb.removeChannel?.(chan);
   chan=sb.channel("posts-live").on("postgres_changes",{event:"*",schema:"public",table:"posts"},p=>{
     if(p.eventType==="DELETE"){items=items.filter(x=>x.id!==p.old.id)}
-    else{const it=p.new.data,i=items.findIndex(x=>x.id===it.id);if(i<0)items.push(it);else items[i]=it}
-    render()}).subscribe();
+    else{const it=p.new.data,i=items.findIndex(x=>x.id===it.id);
+      if(i<0)items.push(it);else if((it.rev||0)>=(items[i].rev||0))items[i]=it}
+    schedule()}).subscribe(st=>{
+      if(st==="SUBSCRIBED"){if(liveTry)loadAll();liveTry=0;setNet()}
+      else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED"){if(!me)return;liveTry++;setNet(true);liveTimer=setTimeout(live,Math.min(30000,1000*2**liveTry))}});
 }
+function setNet(bad){const off=!navigator.onLine||bad;document.body.classList.toggle("offline",off);
+  $("netBar").textContent=!navigator.onLine?"ออฟไลน์อยู่ การแก้ไขจะยังไม่ถูกบันทึก":bad?"กำลังเชื่อมต่อใหม่…":""}
+addEventListener("online",()=>{setNet();if(me?.approved){loadAll();live()}});
+addEventListener("offline",()=>setNet());
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&me?.approved)loadAll()});
 
 // dialog
 const ids=["fTitle","fType","fStatus","fDate","fTime","fBrief","fCap","fFile"];
@@ -493,6 +539,8 @@ $("frm").addEventListener("submit",async e=>{
     cap:$("fCap").value,brief:$("fBrief").value,file:$("fFile").value.trim(),plats});
   it.posted=(it.posted||[]).filter(p=>plats.includes(p));
   if(it.status==="done"&&it.posted.length<plats.length)it.posted=plats.slice();
+  if($("saveBtn").disabled)return;
+  const big=newFiles.find(f=>f.size>50*1024*1024);if(big){toast(big.name+" ใหญ่เกิน 50 MB");return}
   const files=newFiles.slice(),before=mediaOf(editing).map(m=>m.path),keep=dlgMedia.slice();
   const split=!editing&&files.length>1&&$("fSplit").checked;
   $("saveBtn").disabled=true;
@@ -510,7 +558,8 @@ $("frm").addEventListener("submit",async e=>{
     toast("สร้าง "+up.length+" การ์ดแล้ว");return;
   }
   setMedia(it,keep.concat(up));
-  $("dlg").close();await save(it);toast("บันทึกแล้ว");
+  $("saveBtn").disabled=true;
+  $("dlg").close();const okSave=await save(it);$("saveBtn").disabled=false;if(okSave)toast("บันทึกแล้ว");
 });
 document.addEventListener("click",e=>{
   const ed=e.target.closest("[data-edit]");if(ed){const it=items.find(x=>x.id===ed.dataset.edit);if(it)openDlg(it);return}
@@ -522,7 +571,7 @@ document.addEventListener("click",e=>{
   const nx=e.target.closest("[data-next]");if(nx){const it=structuredClone(items.find(x=>x.id===nx.dataset.next));
     const i=ST.findIndex(x=>x[0]===it.status);it.status=ST[Math.min(i+1,3)][0];if(it.status==="done")it.posted=it.plats.slice();save(it)}
 });
-$("q").oninput=render;$("fPlat").onchange=render;
+let qt;$("q").oninput=()=>{clearTimeout(qt);qt=setTimeout(schedule,150)};$("fPlat").onchange=schedule;
 
 // auth
 let mode="login";
@@ -544,8 +593,14 @@ $("authForm").addEventListener("submit",async e=>{e.preventDefault();const em=$(
     else{const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(error)throw error;setMode("login");$("aTitle").textContent="ส่งลิงก์แล้ว";$("aSub").textContent="เปิดอีเมลแล้วกดลิงก์เพื่อตั้งรหัสผ่านใหม่"}
   }catch(err){$("aErr").textContent=err.message||"เกิดข้อผิดพลาด ลองอีกครั้ง"}finally{$("aGo").disabled=false}});
 
+let entering=null,enteredId=null;
 async function enter(session){
-  if(!session){me=null;chan?.unsubscribe();showAuth();return}
+  if(!session){me=null;enteredId=null;clearTimeout(liveTimer);chan&&sb.removeChannel?.(chan);chan=null;items=[];showAuth();return}
+  if(enteredId===session.user.id&&me?.approved)return;
+  if(entering)return entering;
+  entering=enter2(session).finally(()=>entering=null);return entering;
+}
+async function enter2(session){
   const {data:p,error}=await sb.from("profiles").select("*").eq("id",session.user.id).single();
   if(error||!p){showAuth("ไม่พบข้อมูลผู้ใช้","ลองออกจากระบบแล้วเข้าใหม่");addOut();return}
   me=p;
@@ -555,7 +610,7 @@ async function enter(session){
   $("auth").hidden=true;$("app").hidden=false;
   $("who").textContent=(p.name||p.email)+(p.role==="admin"?" · แอดมิน":"");
   $("adminBtn").hidden=p.role!=="admin";
-  await loadAll();live();if(p.role==="admin")countPending();
+  enteredId=session.user.id;await loadAll();live();setNet();if(p.role==="admin")countPending();
 }
 function addOut(){$("aLinks").innerHTML='<button type="button" class="linkBtn" id="aOut">ออกจากระบบ</button>';$("aOut").onclick=()=>sb.auth.signOut()}
 $("outBtn").onclick=()=>sb.auth.signOut();
@@ -598,7 +653,7 @@ if(!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY||/YOUR_/.test(C.SUPABASE_URL)){
   });
 }
 // refresh "today" every minute so reminders stay current
-setInterval(()=>{if(me?.approved&&!$("dlg").open)render()},60000);
+setInterval(()=>{if(me?.approved&&!$("dlg").open)schedule()},60000);
 }
 </script>
 </body>
