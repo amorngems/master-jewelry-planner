@@ -245,7 +245,7 @@ header .pri:hover{background:linear-gradient(180deg,#fff,#f1f4f9);box-shadow:0 1
 .urow small{display:block;color:var(--mut)}
 .tag{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--tint);color:var(--blueD)}
 .tag.wait{background:#fbefe3;color:#9a5a1c}
-.urow .acts button{min-height:34px}
+.urow .acts{align-items:center}.urow .acts button{min-height:34px}
 </style>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
@@ -501,7 +501,7 @@ const MODES={
 function setMode(m){mode=m;const c=MODES[m];$("aEmailW").hidden=false;$("aGo").hidden=false;$("aTitle").textContent=c.t;$("aSub").textContent=c.sub;$("aGo").textContent=c.go;
   $("aNameW").hidden=!c.name;$("aPwW").hidden=!c.pw;$("aPw").required=!!c.pw;$("aPw").autocomplete=m==="signup"?"new-password":"current-password";
   $("aErr").textContent="";$("aLinks").innerHTML=m==="login"?'<button type="button" class="linkBtn" data-mode="signup">ยังไม่มีบัญชี ขอสิทธิ์เข้าใช้</button><button type="button" class="linkBtn" data-mode="forgot">ลืมรหัสผ่าน</button>':'<button type="button" class="linkBtn" data-mode="login">กลับไปหน้าเข้าสู่ระบบ</button>'}
-function showAuth(msg,sub){$("app").hidden=true;$("auth").hidden=false;$("authForm").hidden=false;if(msg){setMode("login");$("aTitle").textContent=msg;$("aSub").textContent=sub||""}}
+function showAuth(msg,sub){$("app").hidden=true;$("auth").hidden=false;$("authForm").hidden=false;setMode("login");if(msg){$("aTitle").textContent=msg;$("aSub").textContent=sub||""}}
 $("aLinks").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();const em=$("aEmail").value.trim().toLowerCase(),pw=$("aPw").value;$("aErr").textContent="";$("aGo").disabled=true;
   try{
