@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แผนลงคอนเทนต์ · Master Jewelry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500&family=Noto+Serif+Thai:wght@400&family=Cormorant+Garamond:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--blue:#3f5f8f;--blueD:#1c2e4a;--tint:#eef2f8;--tint2:#f7f9fc;
+--bg:#ffffff;--ink:#1c2e4a;--mut:#7a869a;--card:#fff;--line:#e6eaf1;
+--acc:#3f5f8f;--accInk:#fff;--focus:#3f5f8f;--warn:#b5544f}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Noto Sans Thai","IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+b,strong,h4{font-weight:600}
+h1,h2{font-weight:600;line-height:1.15;margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 16px;transition:border-color .15s,background .15s,color .15s}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.pri{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:500}
+.pri:hover{background:var(--blueD);border-color:var(--blueD);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:24px 0 24px;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center}
+.logo{height:clamp(84px,12vw,112px);width:auto;flex:none}
+.hd{flex:1 1 320px}
+header h1{font-size:clamp(28px,4.2vw,40px)}
+header p{margin:4px 0 0;color:var(--mut);font-size:15px}
+header .pri{padding:0 22px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px;max-width:640px}
+.stats div{background:var(--tint);border-radius:12px;padding:12px 14px}
+.stats b{font-size:28px;line-height:1;display:block;color:var(--blue)}
+.stats span{font-size:13px;color:var(--mut)}
+#due{background:var(--tint2);border-bottom:1px solid var(--line);padding:24px 0}
+#due h2,section h2{font-size:20px;margin-bottom:14px}
+.dueList{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
+.dueItem{flex:none;width:270px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:start;min-height:auto;color:var(--ink)}
+.dueItem:hover{color:var(--ink);box-shadow:0 4px 14px #1d5be01a}
+.dueItem.late{border-left-color:var(--warn)}
+.dueItem small{color:var(--mut);display:block}
+.empty{color:var(--mut);margin:0}
+section{padding:28px 0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{border:1px solid var(--line);border-radius:10px;padding:8px;min-height:96px;background:#fff}
+.day.today{border-color:var(--blue);background:var(--tint2)}
+.day h3{font-size:13px;margin:0 0 6px;color:var(--mut);font-weight:500}
+.day.today h3{color:#fff;background:var(--blue);display:inline-block;padding:0 8px;border-radius:999px}
+.chip{display:block;font-size:13px;line-height:1.35;background:var(--tint);color:var(--blueD);border:0;border-radius:6px;padding:4px 6px;margin-bottom:4px;cursor:pointer;min-height:0;width:100%;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip:hover{background:var(--blue);color:#fff}
+.chip.done{text-decoration:line-through;opacity:.5}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.col{background:var(--tint2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.col h3{margin:2px 2px 12px;font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.col h3 i{font-style:normal;background:var(--tint);color:var(--blue);font-size:13px;font-weight:600;border-radius:999px;padding:1px 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden;transition:box-shadow .15s}
+.card:hover{box-shadow:0 6px 18px #0f1f3d12}
+.card .th{aspect-ratio:4/3;background:var(--tint);display:grid;place-items:center;color:var(--blue);font-size:14px;cursor:pointer}
+.card .th img,.card .th video{width:100%;height:100%;object-fit:cover;display:block}
+.card .bd{padding:12px 14px 14px}
+.card h4{margin:0 0 2px;font-size:16px;cursor:pointer}
+.when{font-size:13px;color:var(--mut)}
+.when.late{color:var(--warn);font-weight:500}
+.plats{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.plat{min-height:34px;padding:0 12px;font-size:13px;border-radius:999px}
+.plat.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.acts button{min-height:36px;font-size:13px;padding:0 12px}
+.acts a{font-size:13px;color:var(--blue);align-self:center;text-decoration:none}
+.acts a:hover{text-decoration:underline}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:#fff;color:var(--ink);box-shadow:0 20px 60px #0f1f3d33}
+dialog::backdrop{background:#0f1f3d73}
+form{padding:24px;display:grid;gap:14px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input,select,textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;min-height:44px}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.checks{display:flex;gap:16px;flex-wrap:wrap}
+.checks label{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:16px}
+.checks input{width:20px;height:20px;min-height:0;accent-color:var(--blue)}
+.prev img,.prev video{max-width:100%;max-height:220px;display:block;border-radius:10px}
+.brief{font-size:13px;color:var(--ink);background:var(--tint2);border-radius:8px;padding:6px 10px;margin:10px 0 0;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.foot{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--blue);color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:9}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.filters input{flex:1 1 220px}
+footer{border-top:1px solid var(--line);padding:20px 0 30px;color:var(--mut);font-size:13px}
+@media(max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.board{grid-template-columns:minmax(0,1fr)}.calWrap{overflow-x:auto}.cal{min-width:560px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* polish */
+header{background:linear-gradient(180deg,#f3f7ff,#fff 85%);border-bottom:1px solid var(--line)}
+.stats div{background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px #0f1f3d0a}
+#due{background:#fff}
+.dueItem{display:flex;gap:12px;align-items:center;border-left:1px solid var(--line);box-shadow:0 2px 8px #0f1f3d0d;width:320px}
+.dueItem:before{content:"";align-self:stretch;width:3px;border-radius:3px;background:var(--blue);flex:none}
+.dueItem.late:before{background:var(--warn)}
+.dueItem.late{border-left-color:var(--line)}
+.mini{flex:none;width:56px;height:56px;border-radius:10px;overflow:hidden;background:var(--tint);color:var(--blue);display:grid;place-items:center;font-style:normal}
+.mini img{width:100%;height:100%;object-fit:cover}
+.dueTx{display:block;min-width:0}
+.col{background:transparent;border:0;padding:0}
+.col h3{padding:0 2px 10px;border-bottom:2px solid var(--line);margin:0 0 14px}
+.col h3 span{display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.s-prep{background:#b7c8ee}.s-ready{background:#6b98f2}.s-sched{background:#1d5be0}.s-done{background:#0f3a9c}
+.card{border-color:#e8edf5;box-shadow:0 2px 10px #0f1f3d0f;transition:box-shadow .2s,transform .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 26px #1d5be01f}
+.card .th{aspect-ratio:1/1;margin:8px 8px 0;border-radius:9px;overflow:hidden}
+.th.ph{background:linear-gradient(145deg,#eef3fd,#dfe9fc);color:#6b98f2;gap:6px;align-content:center;justify-items:center}
+.th.ph span{font-size:13px;color:var(--blue)}
+.cal .day{transition:border-color .15s}
+.day:hover{border-color:#c5d5f6}
+@media(prefers-reduced-motion:reduce){.card:hover{transform:none}}
+
+
+/* soft luxe minimal */
+body{font-weight:300;letter-spacing:.005em}
+h1,h2,.col h3{font-family:"Noto Serif Thai","Cormorant Garamond",serif;font-weight:400;letter-spacing:0}
+b,strong,h4{font-weight:500}
+header{background:linear-gradient(180deg,#eef2f8,#fbfcfe);border-bottom:1px solid var(--line);padding:36px 0 32px}
+header h1{font-size:clamp(30px,4.4vw,44px);color:var(--blueD)}
+header p{color:var(--mut)}
+.pri{background:var(--blueD);border-color:var(--blueD);font-weight:400;border-radius:999px;padding:0 24px}
+.pri:hover{background:var(--blue);border-color:var(--blue)}
+button{border-radius:999px}
+.stats{gap:0;max-width:600px;margin-top:22px}
+.stats div{background:transparent;border:0;border-left:1px solid #cfd8e6;border-radius:0;box-shadow:none;padding:2px 18px}
+.stats div:first-child{border-left:0;padding-left:0}
+.stats b{font:400 36px/1 "Cormorant Garamond",serif;color:var(--blueD)}
+.stats span{font-size:13px}
+#due,section{padding:36px 0}
+#due h2,section h2{font-size:22px;margin-bottom:18px}
+.dueItem{border-radius:6px;box-shadow:none}
+.dueItem:before{width:2px;background:#9fb3d1}
+.dueItem:hover{box-shadow:0 6px 20px #1c2e4a0d}
+.mini{border-radius:4px}
+.cal{gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.day{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;min-height:100px}
+.day:nth-child(7n){border-right:0}.day:nth-child(n+8){border-bottom:0}
+.day.today{background:var(--tint2);border-color:var(--line)}
+.day.today h3{background:var(--blueD);font-weight:400}
+.chip{background:transparent;color:var(--ink);border-left:1px solid #9fb3d1;border-radius:0;padding:2px 8px}
+.chip:hover{background:var(--tint);color:var(--ink)}
+.col h3{font-size:17px;border-bottom:1px solid var(--line)}
+.col h3 i{background:transparent;color:var(--mut);font-weight:300;font-family:"Cormorant Garamond",serif;font-size:18px;padding:0}
+.dot{width:6px;height:6px}
+.s-prep{background:#d3dceb}.s-ready{background:#9fb3d1}.s-sched{background:#5f7eab}.s-done{background:#1c2e4a}
+.card{border-radius:6px;border-color:var(--line);box-shadow:none}
+.card:hover{transform:none;box-shadow:0 12px 30px #1c2e4a12}
+.card .th{border-radius:3px}
+.th.ph{background:linear-gradient(160deg,#f3f6fa,#e4eaf3);color:#9fb3d1}
+.th.ph span{color:var(--mut)}
+.brief{background:transparent;border-left:1px solid #cfd8e6;border-radius:0;color:var(--mut);padding:0 0 0 10px}
+.plat{border-color:#d7deea;font-weight:300}
+.plat.on{background:var(--blueD);border-color:var(--blueD)}
+.acts button{border-radius:999px}
+.acts a{color:var(--blue);text-decoration:underline;text-decoration-color:#cfd8e6;text-underline-offset:4px}
+dialog{border-radius:8px}
+input,select,textarea{border-radius:6px;font-weight:300}
+#toast{background:var(--blueD);border-radius:999px}
+.stats b,.col h3 i{font-variant-numeric:lining-nums}
+
+/* blue header band, soft tone */
+header{background:linear-gradient(135deg,#4a6a9a,#2a4068);border-bottom:0;color:#fff}
+header h1{color:#fff}
+header p{color:#d3deee}
+header .pri{background:#fff;color:var(--blueD);border-color:#fff}
+header .pri:hover{background:#eef2f8;border-color:#eef2f8;color:var(--blueD)}
+.stats div{border-left-color:#ffffff40}
+.stats b{color:#fff}
+.stats span{color:#d3deee}
+
+/* button flair */
+button{position:relative;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s,border-color .2s,color .2s}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 16px #1c2e4a14;background:var(--tint2)}
+button:active{transform:translateY(0) scale(.96);box-shadow:none}
+.pri{background:linear-gradient(135deg,#3f5f8f,#1c2e4a);border:0;box-shadow:0 4px 14px #1c2e4a2e}
+.pri:hover{background:linear-gradient(135deg,#4a6d9f,#22385a);box-shadow:0 10px 24px #1c2e4a40}
+.shine{overflow:hidden;isolation:isolate}
+.shine::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff70 50%,transparent 70%);transform:translateX(-120%);z-index:-1;pointer-events:none}
+.shine:hover::after{transform:translateX(120%);transition:transform .8s ease}
+header .pri{box-shadow:0 6px 18px #0f1a3040}
+header .pri::after{background:linear-gradient(110deg,transparent 30%,#9fb3d166 50%,transparent 70%)}
+.plus{display:inline-block;transition:transform .35s cubic-bezier(.2,.8,.2,1);font-size:18px;line-height:1}
+#addBtn:hover .plus{transform:rotate(90deg) scale(1.15)}
+.plat{display:inline-flex;align-items:center;gap:6px;background:#fff}
+.plat .pi{display:grid;color:#7a8ba6;transition:color .2s,transform .25s}
+.plat:hover .pi{color:var(--blueD);transform:scale(1.12) rotate(-6deg)}
+.plat.on{background:linear-gradient(135deg,#3f5f8f,#1c2e4a);color:#fff}
+.plat.on .pi{color:#d3deee}
+.ck{font-size:12px;margin-left:2px}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.nxt{display:inline-flex;align-items:center;gap:6px}
+.arr{display:inline-block;transition:transform .25s}
+.nxt:hover .arr{transform:translateX(4px)}
+.nxt:hover{border-color:var(--blue);color:var(--blueD)}
+.lnk{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;text-decoration:none!important;background:var(--tint2);transition:background .2s,color .2s}
+.lnk:hover{background:var(--tint);color:var(--blueD)}
+.lnk svg{transition:transform .25s}
+.lnk:hover svg{transform:translateY(-1px) scale(1.1)}
+.chip,.dueItem{transition:transform .18s,box-shadow .2s,background .2s}
+.chip:hover{transform:translateX(2px);box-shadow:none}
+.dueItem:hover{transform:translateY(-2px)}
+#cancelBtn:hover{background:#fff}
+@media(prefers-reduced-motion:reduce){button,button:hover,.chip:hover,.dueItem:hover{transform:none!important}.shine::after,.pop{display:none;animation:none}.plus,.arr,.pi,.lnk svg{transition:none}}
+
+/* pop-out buttons */
+button,.lnk{box-shadow:0 1px 0 #fff inset,0 2px 4px #1c2e4a14,0 6px 14px #1c2e4a12;background:linear-gradient(180deg,#fff,#f3f6fb);border-color:#dfe5ef}
+button:hover,.lnk:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 1px 0 #fff inset,0 8px 18px #1c2e4a1f,0 16px 32px #1c2e4a14;background:linear-gradient(180deg,#fff,#eef2f8)}
+button:active,.lnk:active{transform:translateY(0) scale(.95);box-shadow:0 1px 2px #1c2e4a1f inset}
+.pri,.plat.on{background:linear-gradient(180deg,#5677a8,#2a4068);box-shadow:0 1px 0 #ffffff40 inset,0 4px 10px #1c2e4a33,0 12px 24px #1c2e4a26;border:0}
+.pri:hover,.plat.on:hover{background:linear-gradient(180deg,#6283b4,#2f476f);box-shadow:0 1px 0 #ffffff40 inset,0 10px 22px #1c2e4a40,0 20px 40px #1c2e4a26}
+header .pri{background:linear-gradient(180deg,#fff,#e9eef6);box-shadow:0 1px 0 #fff inset,0 6px 14px #0f1a3040,0 16px 32px #0f1a3033}
+header .pri:hover{background:linear-gradient(180deg,#fff,#f1f4f9);box-shadow:0 1px 0 #fff inset,0 12px 24px #0f1a304d,0 24px 44px #0f1a3033}
+.chip,.dueItem{box-shadow:none;background-image:none}
+.dueItem{background:#fff;box-shadow:0 2px 6px #1c2e4a0d}
+.dueItem:hover{transform:translateY(-3px);box-shadow:0 10px 24px #1c2e4a1a}
+.chip:hover{transform:translateX(2px);box-shadow:none;background:var(--tint)}
+.lnk{border:1px solid #dfe5ef}
+@media(prefers-reduced-motion:reduce){button:hover,.lnk:hover{transform:none!important}}
+
+/* auth + admin */
+[hidden]{display:none!important}
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(135deg,#4a6a9a,#2a4068)}
+.authBox{width:min(400px,100%);background:#fff;border-radius:14px;padding:28px 24px;box-shadow:0 24px 60px #0f1a3059;display:grid;gap:14px}
+.authLogo{display:grid;place-items:center;margin-bottom:6px}
+.authLogo img{height:120px;filter:drop-shadow(0 4px 14px #0f1a3040)}
+.authBox h2{font-size:24px;text-align:center}
+.authBox p{margin:0;color:var(--mut);font-size:14px;text-align:center}
+.authBox .pri{width:100%}
+.authLinks{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.linkBtn{background:none!important;border:0;box-shadow:none!important;color:var(--blue);padding:0;min-height:36px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.linkBtn:hover{transform:none!important}
+.err{color:var(--warn);font-size:14px;text-align:center;min-height:1em}
+.usr{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%;justify-content:flex-end;font-size:13px;color:#d3deee}
+.usr button{min-height:34px;font-size:13px;padding:0 12px}
+.ulist{display:grid;gap:8px;max-height:60vh;overflow:auto}
+.urow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.urow small{display:block;color:var(--mut)}
+.tag{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--tint);color:var(--blueD)}
+.tag.wait{background:#fbefe3;color:#9a5a1c}
+.urow .acts button{min-height:34px}
+</style>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="auth" class="auth"><form class="authBox" id="authForm">
+  <div class="authLogo" style="background:linear-gradient(135deg,#4a6a9a,#2a4068);border-radius:10px;padding:18px"><img src="logo-white.png" alt="Master Jewelry"></div>
+  <h2 id="aTitle">เข้าสู่ระบบ</h2>
+  <p id="aSub">สำหรับทีมงานที่ได้รับสิทธิ์แล้ว</p>
+  <label id="aNameW" hidden>ชื่อของคุณ<input id="aName" autocomplete="name"></label>
+  <label id="aEmailW">อีเมล<input id="aEmail" type="email" autocomplete="email" required></label>
+  <label id="aPwW">รหัสผ่าน<input id="aPw" type="password" autocomplete="current-password" minlength="6" required></label>
+  <div class="err" id="aErr" role="alert"></div>
+  <button class="pri shine" id="aGo">เข้าสู่ระบบ</button>
+  <div class="authLinks" id="aLinks">
+    <button type="button" class="linkBtn" data-mode="signup">ยังไม่มีบัญชี ขอสิทธิ์เข้าใช้</button>
+    <button type="button" class="linkBtn" data-mode="forgot">ลืมรหัสผ่าน</button>
+  </div>
+</form></div>
+<div id="app" hidden>
+<header><div class="wrap">
+  <img class="logo" src="logo-white.png" alt="Master Jewelry">
+  <div class="hd">
+    <h1>แผนลงคอนเทนต์</h1>
+    <div class="stats" id="stats"></div>
+  </div>
+  <button class="pri shine" id="addBtn"><span class="plus">+</span> เพิ่มชิ้นงาน</button>
+  <div class="usr"><span id="who"></span><button id="adminBtn" hidden>จัดการผู้ใช้ <span id="pendN"></span></button><button id="pwBtn">เปลี่ยนรหัสผ่าน</button><button id="outBtn">ออกจากระบบ</button></div>
+</div></header>
+
+<div id="due"><div class="wrap">
+  <h2>ถึงเวลาลงแล้ว</h2>
+  <div class="dueList" id="dueList"><p class="empty">กำลังโหลด…</p></div>
+</div></div>
+
+<section><div class="wrap">
+  <h2>ไทม์ไลน์ 2 สัปดาห์</h2>
+  <div class="calWrap"><div class="cal" id="cal"></div></div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <h2>บอร์ดชิ้นงาน</h2>
+  <div class="filters">
+    <input id="q" type="search" placeholder="ค้นหาชื่อ แคปชัน แฮชแท็ก">
+    <select id="fPlat" aria-label="กรองแพลตฟอร์ม"><option value="">ทุกแพลตฟอร์ม</option><option value="ig">Instagram</option><option value="fb">Facebook</option><option value="tt">TikTok</option></select>
+  </div>
+  <div class="board" id="board"></div>
+  <p class="note" id="storeNote"></p>
+</div></section>
+<footer><div class="wrap">Master Jewelry · แผนลงคอนเทนต์ Instagram, Facebook, TikTok</div></footer>
+</div>
+
+<dialog id="admDlg"><form method="dialog" style="padding:24px;display:grid;gap:14px">
+  <h2 style="font-size:22px">จัดการผู้ใช้</h2>
+  <p class="note" style="margin:0">คนที่สมัครเข้ามาจะยังเข้าดูงานไม่ได้ จนกว่าแอดมินจะกดอนุญาต</p>
+  <div class="ulist" id="ulist"></div>
+  <div class="foot"><span></span><button>ปิด</button></div>
+</form></dialog>
+
+<dialog id="pwDlg"><form id="pwForm" style="padding:24px;display:grid;gap:14px">
+  <h2 style="font-size:22px" id="pwTitle">เปลี่ยนรหัสผ่าน</h2>
+  <label>รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)<input id="pwNew" type="password" autocomplete="new-password" minlength="8" required></label>
+  <label>พิมพ์ซ้ำอีกครั้ง<input id="pwNew2" type="password" autocomplete="new-password" minlength="8" required></label>
+  <div class="err" id="pwErr"></div>
+  <div class="foot"><button type="button" id="pwCancel">ยกเลิก</button><button class="pri">บันทึกรหัสผ่าน</button></div>
+</form></dialog>
+
+<dialog id="dlg"><form id="frm" method="dialog">
+  <h2 id="dlgTitle" style="font-size:22px">เพิ่มชิ้นงาน</h2>
+  <label id="upWrap">รูปชิ้นงาน (ให้เห็นว่าเป็นรูปไหน)<input id="fUp" type="file" accept="image/*,video/*"></label>
+  <div id="prev" class="prev"></div>
+  <label>ชื่อชิ้นงาน<input id="fTitle" required placeholder="เช่น แหวนไพลินล้อมเพชร"></label>
+  <div class="row">
+    <label>ประเภท<select id="fType"><option value="photo">รูป</option><option value="video">วิดีโอ</option><option value="reel">Reels/คลิปสั้น</option></select></label>
+    <label>สถานะ<select id="fStatus"></select></label>
+  </div>
+  <div class="row">
+    <label>วันที่จะลง<input id="fDate" type="date"></label>
+    <label>เวลา<input id="fTime" type="time" value="19:00"></label>
+  </div>
+  <div><span style="font-size:14px;color:var(--mut)">ลงที่ไหนบ้าง</span>
+    <div class="checks">
+      <label><input type="checkbox" id="pIg" checked> Instagram</label>
+      <label><input type="checkbox" id="pFb" checked> Facebook</label>
+      <label><input type="checkbox" id="pTt"> TikTok</label>
+    </div></div>
+  <label>บรีฟงาน / ข้อมูลเพิ่มเติม<textarea id="fBrief" rows="4" placeholder="เช่น ลงเป็นอัลบั้ม 5 รูป เริ่มจากรูปแหวนบนมือ / ใส่เพลงเบาๆ / ปักหมุดโพสต์ / แท็กร้าน / ราคา 25,900"></textarea></label>
+  <label>แคปชัน / แฮชแท็ก<textarea id="fCap" rows="3"></textarea></label>
+  <label>ไฟล์ต้นฉบับใน Drive (วางลิงก์หรือชื่อโฟลเดอร์)<input id="fFile" placeholder="วางลิงก์ Google Drive หรือ รอลง/ring_sapphire_03.mp4"></label>
+  <div class="foot">
+    <button type="button" id="delBtn" style="color:var(--warn)">ลบ</button>
+    <span style="display:flex;gap:8px"><button type="button" id="cancelBtn">ยกเลิก</button><button class="pri shine" id="saveBtn">บันทึก</button></span>
+  </div>
+</form></dialog>
+<div id="toast" role="status"></div>
+
+<script type="module">
+{
+const ST=[["prep","กำลังเตรียม/ตัดต่อ"],["ready","พร้อมลง"],["sched","ตั้งเวลาแล้ว"],["done","ลงแล้ว"]];
+const PL={ig:"IG",fb:"FB",tt:"TikTok"};
+let lastTog="";
+const PICON={"ig": `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>`, "fb": `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v7h4v-7H16l.6-4h-3.1V9c0-.6.4-1 1-1z"/></svg>`, "tt": `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M16.5 3c.3 2.3 1.8 3.9 4 4.1v3.4c-1.5 0-2.9-.4-4-1.2v6.2a5.7 5.7 0 1 1-5.7-5.7c.3 0 .6 0 .9.1v3.5a2.3 2.3 0 1 0 1.4 2.1V3h3.4z"/></svg>`};
+const PLN={ig:"Instagram",fb:"Facebook",tt:"TikTok"};
+const TY={photo:"รูป",video:"วิดีโอ",reel:"Reels"};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const TH_D=["อา","จ","อ","พ","พฤ","ศ","ส"],TH_M=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const fmt=s=>{if(!s)return"ยังไม่กำหนดวัน";const d=parse(s);return TH_D[d.getDay()]+" "+d.getDate()+" "+TH_M[d.getMonth()]};
+
+let items=[],editing=null,sb=null,me=null,chan=null;
+for(const [k,v] of ST) $("fStatus").insertAdjacentHTML("beforeend",`<option value="${k}">${v}</option>`);
+
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2500)}
+function isLate(it){return it.status!=="done"&&it.date&&it.date<ymd(new Date())}
+function isToday(it){return it.status!=="done"&&it.date===ymd(new Date())}
+function gcal(it){
+  if(!it.date)return"";
+  const t=(it.time||"19:00").replace(":","")+"00",d=it.date.replace(/-/g,"");
+  const plats=(it.plats||[]).map(p=>PLN[p]).join(", ");
+  const u=new URLSearchParams({action:"TEMPLATE",text:"ลงโพสต์: "+it.title,dates:d+"T"+t+"/"+d+"T"+t,ctz:"Asia/Bangkok",details:"ลงที่: "+plats+(it.brief?"\nบรีฟ: "+it.brief:"")+"\n"+(it.cap||"")+(it.file?"\nไฟล์: "+it.file:"")});
+  return "https://calendar.google.com/calendar/render?"+u;
+}
+function thumb(it){
+  if(!it.thumb)return `<div class="th ph" data-edit="${esc(it.id)}"><svg viewBox="0 0 48 40" width="44" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2h24l10 12-22 24L2 14z"/><path d="M2 14h44M17 14l7 24 7-24M12 2l5 12 7-12 7 12 5-12"/></svg><span>${TY[it.type]||"รูป"}</span></div>`;
+  const src=mediaUrl(it.thumb);
+  if(!src)return `<div class="th ph" data-edit="${esc(it.id)}"><span>กำลังโหลดรูป…</span></div>`;
+  return `<div class="th" data-edit="${esc(it.id)}">${(it.thumbType||"").startsWith("video")?`<video src="${src}" muted playsinline preload="metadata"></video>`:`<img src="${src}" alt="">`}</div>`;
+}
+function render(){
+  const q=$("q").value.trim().toLowerCase(),fp=$("fPlat").value;
+  const list=items.filter(it=>(!fp||(it.plats||[]).includes(fp))&&(!q||[it.title,it.cap,it.file,it.brief].join(" ").toLowerCase().includes(q)));
+  const sorted=list.slice().sort((a,b)=>((a.date||"9")+(a.time||"")).localeCompare((b.date||"9")+(b.time||"")));
+  $("board").innerHTML=ST.map(([k,v])=>{
+    const its=sorted.filter(i=>i.status===k);
+    if(k==="done")its.reverse();
+    return `<div class="col"><h3><span><em class="dot s-${k}"></em>${v}</span><i>${its.length}</i></h3>${its.map(card).join("")||'<p class="empty" style="font-size:14px;padding:0 4px">ยังไม่มี</p>'}</div>`}).join("");
+  // stats
+  const n=s=>items.filter(i=>i.status===s).length;
+  const late=items.filter(isLate).length;
+  $("stats").innerHTML=[[items.filter(isToday).length,"ต้องลงวันนี้"],[late,"เลยกำหนด"],[n("prep")+n("ready")+n("sched"),"รอลงทั้งหมด"],[n("done"),"ลงแล้ว"]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("");
+  // due
+  const due=items.filter(i=>isLate(i)||isToday(i)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  $("dueList").innerHTML=due.length?due.map(it=>{
+    const left=(it.plats||[]).filter(p=>!(it.posted||[]).includes(p)).map(p=>PL[p]).join(" · ");
+    const mini=it.thumb&&mediaUrl(it.thumb)&&!(it.thumbType||"").startsWith("video")?`<img src="${esc(mediaUrl(it.thumb))}" alt="">`:`<span><svg viewBox="0 0 48 40" width="26" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2h24l10 12-22 24L2 14z"/><path d="M2 14h44M17 14l7 24 7-24M12 2l5 12 7-12 7 12 5-12"/></svg></span>`;
+    return `<button class="dueItem ${isLate(it)?"late":""}" data-edit="${esc(it.id)}"><i class="mini">${mini}</i><span class="dueTx"><b>${esc(it.title)}</b><small>${isLate(it)?"เลยกำหนด · "+fmt(it.date):"วันนี้ "+esc(it.time||"")} — ยังไม่ลง: ${esc(left||"-")}</small>${it.brief?`<small style="color:var(--ink)">${esc(it.brief.slice(0,80))}${it.brief.length>80?"…":""}</small>`:""}</span></button>`}).join("")
+    :'<p class="empty">วันนี้ไม่มีงานค้าง เยี่ยมเลย</p>';
+  // calendar 14 days starting Monday of this week
+  const t=new Date();t.setHours(0,0,0,0);const s=new Date(t);s.setDate(t.getDate()-((t.getDay()+6)%7));
+  let h="";
+  for(let i=0;i<14;i++){const d=new Date(s);d.setDate(s.getDate()+i);const k=ymd(d);
+    const its=items.filter(x=>x.date===k).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+    h+=`<div class="day ${k===ymd(t)?"today":""}"><h3>${TH_D[d.getDay()]} ${d.getDate()}</h3>${its.map(x=>`<button class="chip ${x.status==="done"?"done":""}" data-edit="${esc(x.id)}" title="${esc(x.title)}">${esc(x.time||"")} ${esc(x.title)}</button>`).join("")}</div>`}
+  $("cal").innerHTML=h;
+}
+function card(it){
+  const posted=it.posted||[];
+  const late=isLate(it);
+  const g=gcal(it);
+  return `<div class="card">${thumb(it)}<div class="bd">
+    <h4 data-edit="${esc(it.id)}">${esc(it.title)}</h4>
+    <div class="when ${late?"late":""}">${TY[it.type]||""} · ${fmt(it.date)}${it.time&&it.date?" "+esc(it.time):""}${late?" · เลยกำหนด":""}</div>
+    ${it.brief?`<p class="brief">${esc(it.brief)}</p>`:""}
+    <div class="plats">${(it.plats||[]).map(p=>`<button class="plat ${posted.includes(p)?"on":""} ${lastTog===it.id+p?"pop":""}" data-tog="${esc(it.id)}" data-p="${p}" aria-pressed="${posted.includes(p)}"><span class="pi">${PICON[p]}</span>${PL[p]}${posted.includes(p)?'<span class="ck">✓</span>':""}</button>`).join("")}</div>
+    <div class="acts">${it.status!=="done"?`<button class="nxt" data-next="${esc(it.id)}">${ST[Math.min(ST.findIndex(x=>x[0]===it.status)+1,3)][1]}<span class="arr">→</span></button>`:""}${/^https:\/\//.test(it.file||"")?`<a href="${esc(it.file)}" target="_blank" rel="noopener" class="lnk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10H3z"/></svg>เปิดไฟล์ใน Drive</a>`:it.file?`<span class="when">ไฟล์: ${esc(it.file)}</span>`:""}${g&&it.status!=="done"?`<a href="${esc(g)}" target="_blank" rel="noopener" class="lnk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>ตั้งเตือนใน Google Calendar</a>`:""}</div>
+  </div></div>`;
+}
+
+// storage (Supabase)
+const urls={},urlWait={};
+function mediaUrl(path){
+  if(!path)return"";const u=urls[path];if(u&&u.exp>Date.now())return u.url;
+  if(!urlWait[path]){urlWait[path]=1;sb.storage.from("media").createSignedUrl(path,3600).then(({data})=>{delete urlWait[path];if(data?.signedUrl){urls[path]={url:data.signedUrl,exp:Date.now()+3300e3};render()}})}
+  return"";
+}
+async function save(it){
+  const i=items.findIndex(x=>x.id===it.id);if(i<0)items.push(it);else items[i]=it;render();
+  const {error}=await sb.from("posts").upsert({id:it.id,data:it,updated_at:new Date().toISOString()});
+  if(error)toast("บันทึกไม่สำเร็จ ลองอีกครั้ง");
+}
+async function remove(id){
+  const it=items.find(x=>x.id===id);items=items.filter(x=>x.id!==id);render();
+  const {error}=await sb.from("posts").delete().eq("id",id);if(error)toast("ลบไม่สำเร็จ");
+  else if(it?.thumb)sb.storage.from("media").remove([it.thumb]);
+}
+async function loadAll(){
+  const {data,error}=await sb.from("posts").select("data");
+  if(error){$("storeNote").textContent="โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า";return}
+  items=data.map(r=>r.data);render();$("storeNote").textContent="";
+}
+function live(){
+  chan?.unsubscribe();
+  chan=sb.channel("posts-live").on("postgres_changes",{event:"*",schema:"public",table:"posts"},p=>{
+    if(p.eventType==="DELETE"){items=items.filter(x=>x.id!==p.old.id)}
+    else{const it=p.new.data,i=items.findIndex(x=>x.id===it.id);if(i<0)items.push(it);else items[i]=it}
+    render()}).subscribe();
+}
+
+// dialog
+const ids=["fTitle","fType","fStatus","fDate","fTime","fBrief","fCap","fFile"];
+function showPrev(src,type){$("prev").innerHTML=src?(String(type||"").startsWith("video")?`<video src="${esc(src)}" muted playsinline controls></video>`:`<img src="${esc(src)}" alt="">`):""}
+$("fUp").addEventListener("change",()=>{const f=$("fUp").files[0];if(f)showPrev(URL.createObjectURL(f),f.type)});
+function openDlg(it){
+  editing=it?structuredClone(it):null;
+  $("dlgTitle").textContent=it?"แก้ไขชิ้นงาน":"เพิ่มชิ้นงาน";
+  $("fTitle").value=it?.title||"";$("fType").value=it?.type||"photo";$("fStatus").value=it?.status||"prep";
+  $("fDate").value=it?.date||ymd(new Date());$("fTime").value=it?.time||"19:00";$("fCap").value=it?.cap||"";$("fBrief").value=it?.brief||"";showPrev(it?.thumb?mediaUrl(it.thumb):"",it?.thumbType);$("fFile").value=it?.file||"";
+  const p=it?.plats||["ig","fb"];$("pIg").checked=p.includes("ig");$("pFb").checked=p.includes("fb");$("pTt").checked=p.includes("tt");
+  $("fUp").value="";$("delBtn").style.visibility=it?"visible":"hidden";
+  $("dlg").showModal();
+}
+$("addBtn").onclick=()=>openDlg(null);
+$("cancelBtn").onclick=()=>$("dlg").close();
+$("delBtn").onclick=()=>{if(!editing)return;
+  if($("delBtn").dataset.sure!=="1"){$("delBtn").dataset.sure="1";$("delBtn").textContent="กดอีกครั้งเพื่อลบ";setTimeout(()=>{$("delBtn").dataset.sure="";$("delBtn").textContent="ลบ"},3000);return}
+  remove(editing.id);$("dlg").close();toast("ลบแล้ว")};
+$("frm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const plats=[["pIg","ig"],["pFb","fb"],["pTt","tt"]].filter(([i])=>$(i).checked).map(x=>x[1]);
+  const it=Object.assign(editing||{id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),posted:[],created:Date.now()},{
+    title:$("fTitle").value.trim(),type:$("fType").value,status:$("fStatus").value,date:$("fDate").value,time:$("fTime").value,
+    cap:$("fCap").value,brief:$("fBrief").value,file:$("fFile").value.trim(),plats});
+  it.posted=(it.posted||[]).filter(p=>plats.includes(p));
+  if(it.status==="done"&&it.posted.length<plats.length)it.posted=plats.slice();
+  const f=$("fUp").files[0];
+  if(f){try{toast("กำลังอัปโหลดรูป…");const path=it.id+"/"+Date.now()+"-"+f.name.replace(/[^\w.\-]/g,"_");
+    const {error}=await sb.storage.from("media").upload(path,f,{contentType:f.type,upsert:false});if(error)throw error;
+    if(it.thumb)sb.storage.from("media").remove([it.thumb]);it.thumb=path;it.thumbType=f.type}catch(err){toast("อัปโหลดรูปไม่สำเร็จ")}}
+  $("dlg").close();await save(it);toast("บันทึกแล้ว");
+});
+document.addEventListener("click",e=>{
+  const ed=e.target.closest("[data-edit]");if(ed){const it=items.find(x=>x.id===ed.dataset.edit);if(it)openDlg(it);return}
+  const tg=e.target.closest("[data-tog]");if(tg){const it=structuredClone(items.find(x=>x.id===tg.dataset.tog));const p=tg.dataset.p;
+    lastTog=it.id+p;setTimeout(()=>lastTog="",700);it.posted=it.posted||[];it.posted=it.posted.includes(p)?it.posted.filter(x=>x!==p):[...it.posted,p];
+    if(it.plats.every(x=>it.posted.includes(x))){it.status="done";toast("ลงครบทุกแอปแล้ว ย้ายไป 'ลงแล้ว'")}
+    else if(it.status==="done")it.status="sched";
+    save(it);return}
+  const nx=e.target.closest("[data-next]");if(nx){const it=structuredClone(items.find(x=>x.id===nx.dataset.next));
+    const i=ST.findIndex(x=>x[0]===it.status);it.status=ST[Math.min(i+1,3)][0];if(it.status==="done")it.posted=it.plats.slice();save(it)}
+});
+$("q").oninput=render;$("fPlat").onchange=render;
+
+// auth
+let mode="login";
+const MODES={
+  login:{t:"เข้าสู่ระบบ",sub:"สำหรับทีมงานที่ได้รับสิทธิ์แล้ว",go:"เข้าสู่ระบบ",name:0,pw:1},
+  signup:{t:"ขอสิทธิ์เข้าใช้",sub:"สมัครแล้วรอแอดมินกดอนุญาต จึงจะเข้าดูงานได้",go:"สมัครและขอสิทธิ์",name:1,pw:1},
+  forgot:{t:"ลืมรหัสผ่าน",sub:"ใส่อีเมล ระบบจะส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้",go:"ส่งลิงก์",name:0,pw:0}
+};
+function setMode(m){mode=m;const c=MODES[m];$("aEmailW").hidden=false;$("aGo").hidden=false;$("aTitle").textContent=c.t;$("aSub").textContent=c.sub;$("aGo").textContent=c.go;
+  $("aNameW").hidden=!c.name;$("aPwW").hidden=!c.pw;$("aPw").required=!!c.pw;$("aPw").autocomplete=m==="signup"?"new-password":"current-password";
+  $("aErr").textContent="";$("aLinks").innerHTML=m==="login"?'<button type="button" class="linkBtn" data-mode="signup">ยังไม่มีบัญชี ขอสิทธิ์เข้าใช้</button><button type="button" class="linkBtn" data-mode="forgot">ลืมรหัสผ่าน</button>':'<button type="button" class="linkBtn" data-mode="login">กลับไปหน้าเข้าสู่ระบบ</button>'}
+function showAuth(msg,sub){$("app").hidden=true;$("auth").hidden=false;$("authForm").hidden=false;if(msg){setMode("login");$("aTitle").textContent=msg;$("aSub").textContent=sub||""}}
+$("aLinks").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
+$("authForm").addEventListener("submit",async e=>{e.preventDefault();const em=$("aEmail").value.trim().toLowerCase(),pw=$("aPw").value;$("aErr").textContent="";$("aGo").disabled=true;
+  try{
+    if(mode==="login"){const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw new Error(/confirm/i.test(error.message)?"ยังไม่ได้ยืนยันอีเมล กรุณากดลิงก์ในอีเมลก่อน":"อีเมลหรือรหัสผ่านไม่ถูกต้อง")}
+    else if(mode==="signup"){const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{data:{name:$("aName").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+      if(!data.session){setMode("login");$("aTitle").textContent="ส่งอีเมลยืนยันแล้ว";$("aSub").textContent="กดลิงก์ในอีเมลเพื่อยืนยัน แล้วรอแอดมินกดอนุญาต"}}
+    else{const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(error)throw error;setMode("login");$("aTitle").textContent="ส่งลิงก์แล้ว";$("aSub").textContent="เปิดอีเมลแล้วกดลิงก์เพื่อตั้งรหัสผ่านใหม่"}
+  }catch(err){$("aErr").textContent=err.message||"เกิดข้อผิดพลาด ลองอีกครั้ง"}finally{$("aGo").disabled=false}});
+
+async function enter(session){
+  if(!session){me=null;chan?.unsubscribe();showAuth();return}
+  const {data:p,error}=await sb.from("profiles").select("*").eq("id",session.user.id).single();
+  if(error||!p){showAuth("ไม่พบข้อมูลผู้ใช้","ลองออกจากระบบแล้วเข้าใหม่");addOut();return}
+  me=p;
+  if(!p.approved){$("app").hidden=true;$("auth").hidden=false;setMode("login");$("aTitle").textContent="รอแอดมินอนุมัติ";$("aSub").textContent=p.email+" สมัครแล้ว เมื่อแอดมินกดอนุญาต รีเฟรชหน้านี้อีกครั้ง";
+    $("aNameW").hidden=$("aEmailW").hidden=$("aPwW").hidden=$("aGo").hidden=true;$("aLinks").innerHTML='<button type="button" class="linkBtn" id="aOut">ออกจากระบบ</button>';$("aOut").onclick=()=>sb.auth.signOut();return}
+  $("aEmailW").hidden=$("aGo").hidden=false;
+  $("auth").hidden=true;$("app").hidden=false;
+  $("who").textContent=(p.name||p.email)+(p.role==="admin"?" · แอดมิน":"");
+  $("adminBtn").hidden=p.role!=="admin";
+  await loadAll();live();if(p.role==="admin")countPending();
+}
+function addOut(){$("aLinks").innerHTML='<button type="button" class="linkBtn" id="aOut">ออกจากระบบ</button>';$("aOut").onclick=()=>sb.auth.signOut()}
+$("outBtn").onclick=()=>sb.auth.signOut();
+
+// password
+function openPw(title){$("pwTitle").textContent=title;$("pwNew").value=$("pwNew2").value="";$("pwErr").textContent="";$("pwDlg").showModal()}
+$("pwBtn").onclick=()=>openPw("เปลี่ยนรหัสผ่าน");
+$("pwCancel").onclick=()=>$("pwDlg").close();
+$("pwForm").addEventListener("submit",async e=>{e.preventDefault();
+  if($("pwNew").value!==$("pwNew2").value){$("pwErr").textContent="รหัสผ่านสองช่องไม่ตรงกัน";return}
+  const {error}=await sb.auth.updateUser({password:$("pwNew").value});
+  if(error){$("pwErr").textContent="เปลี่ยนรหัสผ่านไม่สำเร็จ: "+error.message;return}
+  $("pwDlg").close();toast("เปลี่ยนรหัสผ่านแล้ว")});
+
+// admin
+async function countPending(){const {count}=await sb.from("profiles").select("id",{count:"exact",head:true}).eq("approved",false);$("pendN").textContent=count?"("+count+" รออนุมัติ)":""}
+async function loadUsers(){
+  const {data,error}=await sb.from("profiles").select("*").order("approved").order("created_at",{ascending:false});
+  if(error){$("ulist").textContent="โหลดรายชื่อไม่สำเร็จ";return}
+  $("ulist").innerHTML=data.map(u=>{const self=u.id===me.id;return `<div class="urow"><div><b>${esc(u.name||"-")}</b><small>${esc(u.email)}</small></div>
+    <div class="acts"><span class="tag ${u.approved?"":"wait"}">${u.approved?(u.role==="admin"?"แอดมิน":"เข้าใช้ได้"):"รออนุมัติ"}</span>
+    ${self?"":u.approved?`<button data-u="${esc(u.id)}" data-a="revoke">ยกเลิกสิทธิ์</button>${u.role==="admin"?`<button data-u="${esc(u.id)}" data-a="staff">ลดเป็นพนักงาน</button>`:`<button data-u="${esc(u.id)}" data-a="admin">ตั้งเป็นแอดมิน</button>`}`:`<button class="pri" data-u="${esc(u.id)}" data-a="approve">อนุญาต</button>`}</div></div>`}).join("")||'<p class="empty">ยังไม่มีผู้ใช้</p>';
+}
+$("adminBtn").onclick=async()=>{$("ulist").innerHTML='<p class="empty">กำลังโหลด…</p>';$("admDlg").showModal();loadUsers()};
+$("ulist").addEventListener("click",async e=>{const b=e.target.closest("[data-u]");if(!b)return;
+  const ch={approve:{approved:true},revoke:{approved:false,role:"staff"},admin:{role:"admin"},staff:{role:"staff"}}[b.dataset.a];
+  b.disabled=true;const {error}=await sb.from("profiles").update(ch).eq("id",b.dataset.u);
+  if(error)toast("ทำรายการไม่สำเร็จ");else toast("อัปเดตแล้ว");loadUsers();countPending()});
+
+// boot
+const C=window.APP_CONFIG||{};
+if(!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY||/YOUR_/.test(C.SUPABASE_URL)){
+  $("authForm").innerHTML='<h2>ยังไม่ได้ตั้งค่า</h2><p>ใส่ SUPABASE_URL และ SUPABASE_ANON_KEY ในไฟล์ config.js ก่อน ตามคู่มือใน README</p>';
+}else{
+  sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+  setMode("login");
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==="PASSWORD_RECOVERY"){setTimeout(()=>openPw("ตั้งรหัสผ่านใหม่"),0)}
+    if(ev==="INITIAL_SESSION"||ev==="SIGNED_IN"||ev==="SIGNED_OUT")setTimeout(()=>enter(session),0);
+  });
+}
+// refresh "today" every minute so reminders stay current
+setInterval(()=>{if(me?.approved&&!$("dlg").open)render()},60000);
+}
+</script>
+</body>
+</html>
