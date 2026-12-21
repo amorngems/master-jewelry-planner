@@ -52,6 +52,23 @@ function fetchItems_() {
   return JSON.parse(r.getContentText());
 }
 
+// Admin pressed "ทดสอบส่งทุกเครื่อง" in the app: add a short test event that pops up in a few minutes.
+function testEvent_(cal) {
+  try {
+    const r = UrlFetchApp.fetch(SUPABASE_URL + '/rest/v1/rpc/calendar_test_take', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { apikey: PUBLISHABLE_KEY }, payload: JSON.stringify({ k: feedKey_() }),
+    });
+    if (r.getResponseCode() !== 200 || JSON.parse(r.getContentText() || 'null') === null) return;
+    const start = new Date(Date.now() + 6 * 60000), end = new Date(start.getTime() + 15 * 60000);
+    const ev = cal.createEvent('📣 ทดสอบแจ้งเตือน (จากแอดมิน)', start, end, { description: 'ถ้าเครื่องนี้เด้งเตือน แปลว่า Google Calendar พร้อมรับเตือนลงโพสต์แล้ว\nนัดนี้จะลบตัวเองภายใน 1 ชม.' });
+    ev.setTag('mjtest', '1');
+    ev.removeAllReminders();
+    [5, 0].forEach(m => { try { ev.addPopupReminder(m); } catch (e) { ev.addPopupReminder(5); } });
+    Logger.log('สร้างนัดทดสอบ เวลา ' + start);
+  } catch (e) { Logger.log('ทดสอบ: ' + e); }
+}
+
 function eventSpec_(row) {
   const it = row.data || {};
   const d = String(it.date || '').split('-').map(Number);
@@ -87,6 +104,7 @@ function sync() {
     const from = new Date(Date.now() - 62 * 86400000), to = new Date(Date.now() + 730 * 86400000);
     const have = {};
     cal.getEvents(from, to).forEach(ev => {
+      if (ev.getTag('mjtest')) { if (ev.getEndTime().getTime() < Date.now() - 3600000) ev.deleteEvent(); return; }
       const id = ev.getTag('mjid');
       if (!id) return;
       if (!want[id] || have[id]) { ev.deleteEvent(); return; }   // posted, deleted, or a duplicate
@@ -103,6 +121,7 @@ function sync() {
       REMIND_MINUTES.forEach(m => { try { ev.addPopupReminder(m); } catch (e) { ev.addPopupReminder(Math.max(5, m)); } });
       ev.setTag('mjh', s.hash);
     });
+    testEvent_(cal);
     Logger.log('งานทั้งหมด ' + Object.keys(want).length + ' · สร้างใหม่ ' + made + ' · แก้ ' + changed);
   } finally {
     lock.releaseLock();
