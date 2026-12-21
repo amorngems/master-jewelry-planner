@@ -98,3 +98,18 @@ grant select, insert, update, delete on public.posts to authenticated;
 grant select, update on public.profiles to authenticated;
 grant execute on function public.is_approved() to authenticated;
 grant execute on function public.is_admin() to authenticated;
+
+-- 7) Never leave the app without an admin: block demoting/revoking the last approved admin.
+create or replace function public.keep_one_admin() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.role = 'admin' and old.approved and not (new.role = 'admin' and new.approved)
+     and not exists (select 1 from profiles where id <> old.id and role = 'admin' and approved) then
+    raise exception 'last admin: at least one admin must remain' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+drop trigger if exists keep_one_admin on public.profiles;
+create trigger keep_one_admin before update on public.profiles
+  for each row execute function public.keep_one_admin();
+

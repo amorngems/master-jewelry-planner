@@ -344,6 +344,7 @@ dialog[open]::backdrop{animation:fadeIn .22s}
   <h2 style="font-size:22px">🔔 แจ้งเตือนเด้งบนเครื่องนี้</h2>
   <p class="note" style="margin:0">เปิดครั้งเดียวต่อเครื่อง · ทุกงานที่มีวันที่จะเด้งเตือน <b>ก่อน 1 ชม.</b> และ <b>ตอนถึงเวลา</b> แม้ไม่ได้เปิดแอปอยู่ · งานใหม่ไม่ต้องตั้งอะไรเพิ่ม</p>
   <div id="pushBody" class="calBody"></div>
+  <small style="color:var(--mut)">💡 เลือกช่องทางเตือนทางเดียวพอ: 🔔 แจ้งเตือนนี้ <b>หรือ</b> ปฏิทิน (ถ้าเปิดหลายทางจะเด้งซ้ำ)</small>
   <div id="pushAdm" class="calBody" hidden style="border-top:1px solid #eef2f8;padding-top:14px"><small><b>แอดมิน</b> · ส่งข้อความทดสอบไปทุกเครื่องที่เปิดแจ้งเตือนไว้ และสร้างนัดทดสอบใน Google Calendar (ไม่ต้องมีงาน)</small><button type="button" class="calA" id="pushAll">📣 ทดสอบส่งทุกเครื่อง</button><small id="pushAllRes"></small></div>
   <div class="foot"><span></span><button>ปิด</button></div>
 </form></dialog>
@@ -421,13 +422,6 @@ $("stSeg").onclick=e=>{const b=e.target.closest("[data-st]");if(b)setSt(b.datase
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600)}
 function isLate(it){return it.status!=="done"&&it.date&&it.date<ymd(new Date())}
 function isToday(it){return it.status!=="done"&&it.date===ymd(new Date())}
-function gcal(it){
-  if(!it.date)return"";
-  const t=(it.time||"19:00").replace(":","")+"00",d=it.date.replace(/-/g,"");
-  const plats=(it.plats||[]).map(p=>PLN[p]).join(", ");
-  const u=new URLSearchParams({action:"TEMPLATE",text:"ลงโพสต์: "+it.title,dates:d+"T"+t+"/"+d+"T"+t,ctz:"Asia/Bangkok",details:"ลงที่: "+plats+(it.brief?"\nบรีฟ: "+it.brief:"")+"\n"+(it.cap||"")+(it.file?"\nไฟล์: "+it.file:"")});
-  return "https://calendar.google.com/calendar/render?"+u;
-}
 function thumb(it){
   if(!it.thumb)return `<div class="th ph" data-edit="${esc(it.id)}"><svg viewBox="0 0 48 40" width="44" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2h24l10 12-22 24L2 14z"/><path d="M2 14h44M17 14l7 24 7-24M12 2l5 12 7-12 7 12 5-12"/></svg><span>${TY[it.type]||"รูป"}</span></div>`;
   const n=mediaOf(it).length,cnt=n>1?`<span class="cnt">${n} ไฟล์</span>`:"";
@@ -532,7 +526,6 @@ addEventListener("offline",()=>setNet());
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&me?.approved)loadAll()});
 
 // dialog
-const ids=["fTitle","fType","fStatus","fDate","fTime","fBrief","fCap","fFile"];
 // shrink files that exceed the upload cap: photos are resized, big videos become a cover frame
 const loadImg=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
 const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,"image/jpeg",q));
@@ -580,6 +573,7 @@ $("delBtn").onclick=()=>{if(!editing)return;
 $("frm").addEventListener("submit",async e=>{
   e.preventDefault();
   const plats=[["pIg","ig"],["pFb","fb"],["pTt","tt"],["pLn","ln"]].filter(([i])=>$(i).checked).map(x=>x[1]);
+  if(!plats.length){toast("เลือกอย่างน้อย 1 ที่ที่จะลง (IG / FB / TikTok / LINE OA)");return}
   const it=Object.assign(editing||{id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),posted:[],created:Date.now()},{
     title:$("fTitle").value.trim(),type:$("fType").value,status:$("fStatus").value,date:$("fDate").value,time:$("fTime").value,
     cap:$("fCap").value,brief:$("fBrief").value,file:$("fFile").value.trim(),plats});
@@ -599,14 +593,14 @@ $("frm").addEventListener("submit",async e=>{
   $("saveBtn").disabled=false;
   const gone=before.filter(p=>!keep.some(m=>m.path===p));if(gone.length)sb.storage.from("media").remove(gone);
   const setMedia=(x,list)=>{x.media=list;x.thumb=list[0]?.path||"";x.thumbType=list[0]?.type||"";return x};
-  if(split){
+  if(split&&up.length){
     $("dlg").close();
     for(let i=0;i<up.length;i++){const c=setMedia({...structuredClone(it),id:i?"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6):it.id,title:it.title+" #"+(i+1)},[up[i]]);await save(c)}
     toast("สร้าง "+up.length+" การ์ดแล้ว");return;
   }
   setMedia(it,keep.concat(up));
   $("saveBtn").disabled=true;
-  $("dlg").close();const okSave=await save(it);$("saveBtn").disabled=false;if(okSave)toast("บันทึกแล้ว");
+  $("dlg").close();const okSave=await save(it);$("saveBtn").disabled=false;if(okSave)toast(files.length&&!up.length?"บันทึกงานแล้ว แต่อัปโหลดรูปไม่สำเร็จ → กดแก้ไขแล้วแนบใหม่":"บันทึกแล้ว");
 });
 document.addEventListener("click",e=>{
   const ed=e.target.closest("[data-edit]");if(ed){const it=items.find(x=>x.id===ed.dataset.edit);if(it)openDlg(it);return}
@@ -635,12 +629,12 @@ $("aLinks").addEventListener("click",e=>{const b=e.target.closest("[data-mode]")
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();const em=$("aEmail").value.trim().toLowerCase(),pw=$("aPw").value;$("aErr").textContent="";$("aGo").disabled=true;
   try{
     if(mode==="login"){const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw new Error(/confirm/i.test(error.message)?"ยังไม่ได้ยืนยันอีเมล กรุณากดลิงก์ในอีเมลก่อน":(error.status===400||/invalid/i.test(error.message))?"อีเมลหรือรหัสผ่านไม่ถูกต้อง":"เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง")}
-    else if(mode==="signup"){const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{data:{name:$("aName").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+    else if(mode==="signup"){const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{data:{name:$("aName").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw new Error(/already|registered|exists/i.test(error.message)?"อีเมลนี้สมัครไว้แล้ว → กลับไปหน้าเข้าสู่ระบบ หรือกด ลืมรหัสผ่าน":/password/i.test(error.message)?"รหัสผ่านสั้นหรือง่ายเกินไป ลองตั้งให้ยาวขึ้น":error.message);
       if(!data.session){setMode("login");$("aTitle").textContent="ส่งอีเมลยืนยันแล้ว";$("aSub").textContent="กดลิงก์ในอีเมลเพื่อยืนยัน แล้วรอแอดมินกดอนุญาต"}}
     else{const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(error)throw error;setMode("login");$("aTitle").textContent="ส่งลิงก์แล้ว";$("aSub").textContent="เปิดอีเมลแล้วกดลิงก์เพื่อตั้งรหัสผ่านใหม่"}
   }catch(err){$("aErr").textContent=err.message||"เกิดข้อผิดพลาด ลองอีกครั้ง"}finally{$("aGo").disabled=false}});
 
-let entering=null,enteredId=null;
+let entering=null,enteredId=null,waitTimer=null;
 async function enter(session){
   if(!session){me=null;enteredId=null;clearTimeout(liveTimer);chan&&sb.removeChannel?.(chan);chan=null;items=[];showAuth();return}
   if(enteredId===session.user.id&&me?.approved)return;
@@ -652,7 +646,9 @@ async function enter2(session){
   if(error||!p){showAuth("ไม่พบข้อมูลผู้ใช้","ลองออกจากระบบแล้วเข้าใหม่");addOut();return}
   me=p;
   if(!p.approved){$("app").hidden=true;$("auth").hidden=false;setMode("login");$("aTitle").textContent="รอแอดมินอนุมัติ";$("aSub").textContent=p.email+" สมัครแล้ว เมื่อแอดมินกดอนุญาต รีเฟรชหน้านี้อีกครั้ง";
-    $("aNameW").hidden=$("aEmailW").hidden=$("aPwW").hidden=$("aGo").hidden=true;$("aLinks").innerHTML='<button type="button" class="linkBtn" id="aOut">ออกจากระบบ</button>';$("aOut").onclick=()=>sb.auth.signOut();return}
+    $("aNameW").hidden=$("aEmailW").hidden=$("aPwW").hidden=$("aGo").hidden=true;$("aLinks").innerHTML='<button type="button" class="linkBtn" id="aOut">ออกจากระบบ</button>';$("aOut").onclick=()=>{clearTimeout(waitTimer);sb.auth.signOut()};
+    clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(!enteredId)enter2(session)},20000);return}
+  clearTimeout(waitTimer);
   $("aEmailW").hidden=$("aGo").hidden=false;
   $("auth").hidden=true;$("app").hidden=false;
   $("who").textContent=(p.name||p.email)+(p.role==="admin"?" · แอดมิน":"");
@@ -660,7 +656,7 @@ async function enter2(session){
   enteredId=session.user.id;await loadAll();live();setNet();if(p.role==="admin")countPending();
 }
 function addOut(){$("aLinks").innerHTML='<button type="button" class="linkBtn" id="aOut">ออกจากระบบ</button>';$("aOut").onclick=()=>sb.auth.signOut()}
-$("outBtn").onclick=()=>sb.auth.signOut();
+$("outBtn").onclick=async()=>{await pushDrop().catch(()=>{});sb.auth.signOut()};
 
 // password
 function openPw(title){$("pwTitle").textContent=title;$("pwNew").value=$("pwNew2").value="";$("pwErr").textContent="";$("pwDlg").showModal()}
@@ -674,6 +670,9 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r
 const pushFn=q=>C.SUPABASE_URL+"/functions/v1/push?"+q;
 const u8=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
 async function pushSub(){const r=swReg||await navigator.serviceWorker.ready;return r.pushManager.getSubscription()}
+// this browser's subscription counts as "on" only if it is saved under the signed-in user
+async function mySub(){const sub=await pushSub();if(!sub)return null;const{data}=await sb.from("push_subs").select("endpoint").eq("endpoint",sub.endpoint).maybeSingle();return data?sub:null}
+async function pushDrop(){if(!pushOK)return;const sub=await pushSub();if(!sub)return;await sb.from("push_subs").delete().eq("endpoint",sub.endpoint);await sub.unsubscribe()}
 async function renderPush(){
   const b=$("pushBody");
   if(isIOS&&!isStandalone){b.innerHTML=`<small><b>iPhone/iPad ต้องติดตั้งแอปลงหน้าจอโฮมก่อน</b> (ข้อกำหนดของ Apple)</small>
@@ -681,7 +680,7 @@ async function renderPush(){
   if(!pushOK){b.innerHTML='<small>เบราว์เซอร์นี้ไม่รองรับแจ้งเตือน · Android ใช้ Chrome · iPhone ต้อง iOS 16.4 ขึ้นไป</small>';return}
   if(Notification.permission==="denied"){b.innerHTML='<small>เครื่องนี้<b>ปิดสิทธิ์แจ้งเตือน</b>ของเว็บนี้ไว้ → เปิดในการตั้งค่าเบราว์เซอร์ (ไอคอนแม่กุญแจข้างลิงก์ → การแจ้งเตือน → อนุญาต) แล้วกดอีกครั้ง</small>';return}
   b.innerHTML='<p class="empty">กำลังตรวจ…</p>';
-  let sub=null;try{sub=await pushSub()}catch{}
+  let sub=null;try{sub=await mySub()}catch{}
   if(sub){b.innerHTML=`<p style="margin:0;color:var(--blueD)">✅ เครื่องนี้เปิดแจ้งเตือนแล้ว</p>
     <button type="button" class="calA" id="pushTest">ส่งแจ้งเตือนทดสอบ</button>
     <button type="button" id="pushOff">ปิดแจ้งเตือนเครื่องนี้</button>`;
@@ -695,6 +694,7 @@ async function pushOn(){
     const kr=await fetch(pushFn("key=1"));if(!kr.ok)throw new Error("key");const{key}=await kr.json();
     const reg=swReg||await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
+    if(sub&&!(await mySub())){await sub.unsubscribe();sub=null} // left over from another account on this device
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
     const j=sub.toJSON();
     const{error}=await sb.from("push_subs").upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_id:me.id});
@@ -708,7 +708,7 @@ async function pushTest(){
     toast(j.sent?"ส่งแล้ว รอสักครู่จะเด้ง":"ส่งไม่สำเร็จ ลองปิดแล้วเปิดใหม่")}catch{toast("ส่งไม่สำเร็จ")}
 }
 async function pushOff(){
-  try{const sub=await pushSub();if(sub){await sb.from("push_subs").delete().eq("endpoint",sub.endpoint);await sub.unsubscribe()}}catch(e){console.error(e)}
+  try{await pushDrop()}catch(e){console.error(e)}
   toast("ปิดแจ้งเตือนเครื่องนี้แล้ว");renderPush();
 }
 $("pushBtn").onclick=()=>{$("pushAdm").hidden=!(me&&me.role==="admin");$("pushAllRes").textContent="";$("pushDlg").showModal();renderPush()};
@@ -730,8 +730,9 @@ async function loadCal(){
   if(error||!k){b.innerHTML='<p class="empty">ยังเปิดใช้ไม่ได้ (แอดมินต้องตั้งค่าปฏิทินใน Supabase ก่อน)</p>';return}
   const f=calFeed(k),w="webcal://"+f,h="https://"+f;
   b.innerHTML=`<a class="calA" href="${esc(w)}">📅 iPhone / iPad / Mac</a>
-  <a class="calA calB" target="_blank" rel="noopener" href="${esc("https://calendar.google.com/calendar/r?cid="+encodeURIComponent(w))}">Google Calendar</a>
-  <small>Android: ติดตั้งแอป <b>ICSx⁵</b> (ฟรีใน F-Droid · ใน Play Store เสียเงิน) → กด + → วางลิงก์ด้านล่าง → จะเด้งเตือนตรงเวลา · Google Calendar อัปเดตช้า (หลายชั่วโมง) และอาจไม่เด้งเตือน</small>
+  <small>Android: ติดตั้งแอป <b>ICSx⁵</b> (ฟรีใน F-Droid · ใน Play Store เสียเงิน) → กด + → วางลิงก์ด้านล่าง → จะเด้งเตือนตรงเวลา</small>
+  <small><b>Google Calendar:</b> ไม่ต้องใช้ลิงก์นี้ → ขอให้แอดมินแชร์ปฏิทิน <b>MJ แจ้งเตือนลงโพสต์</b> ให้ (อัปเดตทุก 5 นาที เด้งเตือนได้)</small>
+  <small style="color:var(--mut)">💡 เลือกช่องทางเตือนทางเดียวพอ ถ้าเปิดหลายทางจะเด้งซ้ำ</small>
   <input readonly value="${esc(h)}" id="calUrl"><button type="button" id="calCopy">คัดลอกลิงก์</button>
   <small>⚠️ ลิงก์นี้ใครได้ไปก็เห็นตารางงาน อย่าส่งนอกทีม</small>`;
   $("calCopy").onclick=async()=>{try{await navigator.clipboard.writeText(h);toast("คัดลอกแล้ว")}catch{$("calUrl").select()}};
@@ -758,7 +759,7 @@ $("adminBtn").onclick=async()=>{$("ulist").innerHTML='<p class="empty">กำล
 $("ulist").addEventListener("click",async e=>{const b=e.target.closest("[data-u]");if(!b)return;
   const ch={approve:{approved:true},revoke:{approved:false,role:"staff"},admin:{role:"admin"},staff:{role:"staff"}}[b.dataset.a];
   b.disabled=true;const {error}=await sb.from("profiles").update(ch).eq("id",b.dataset.u);
-  if(error)toast("ทำรายการไม่สำเร็จ");else toast("อัปเดตแล้ว");loadUsers();countPending()});
+  if(error)toast(/last admin/i.test(error.message)?"ทำไม่ได้: ต้องเหลือแอดมินอย่างน้อย 1 คน":"ทำรายการไม่สำเร็จ");else toast("อัปเดตแล้ว");loadUsers();countPending()});
 
 // boot
 const C=window.APP_CONFIG||{};
@@ -773,7 +774,8 @@ if(!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY||/YOUR_/.test(C.SUPABASE_URL)){
   });
 }
 // refresh "today" every minute so reminders stay current
-setInterval(()=>{if(me?.approved&&!$("dlg").open)schedule()},60000);
+let shownDay=ymd(new Date());
+setInterval(()=>{const d=ymd(new Date());if(d!==shownDay&&me?.approved){shownDay=d;schedule()}},60000);
 }
 </script>
 </body>

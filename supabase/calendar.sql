@@ -9,6 +9,13 @@ do $$ begin
   end if;
 end $$;
 
+create or replace function public.mj_bkk_ts(d text, t text)
+returns timestamptz language plpgsql immutable as $$
+begin
+  return ((d || ' ' || coalesce(nullif(t,''), '10:00'))::timestamp) at time zone 'Asia/Bangkok';
+exception when others then return null;
+end $$;
+
 -- Called by the Edge Function with the key from the URL. Returns unposted items with a date (last 60 days onward).
 create or replace function public.calendar_feed(k text)
 returns jsonb
@@ -27,7 +34,7 @@ begin
     from posts
     where coalesce(data->>'status','') <> 'done'
       and coalesce(data->>'date','') ~ '^\d{4}-\d{2}-\d{2}$'
-      and (data->>'date')::date >= (now() at time zone 'Asia/Bangkok')::date - 60
+      and public.mj_bkk_ts(data->>'date', '00:00') >= now() - interval '61 days'
   ), '[]'::jsonb);
 end;
 $$;
