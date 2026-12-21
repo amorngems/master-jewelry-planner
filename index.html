@@ -656,7 +656,7 @@ async function loadCal(){
   const f=calFeed(k),w="webcal://"+f,h="https://"+f;
   b.innerHTML=`<a class="calA" href="${esc(w)}">📅 iPhone / iPad / Mac</a>
   <a class="calA calB" target="_blank" rel="noopener" href="${esc("https://calendar.google.com/calendar/r?cid="+encodeURIComponent(w))}">Google Calendar</a>
-  <small>Android: แนะนำแอป <b>ICSx⁵</b> (ฟรี) → กด + → วางลิงก์ด้านล่าง → จะเด้งเตือนตรงเวลา · Google Calendar อัปเดตช้า (หลายชั่วโมง) และอาจไม่เด้งเตือน</small>
+  <small>Android: ติดตั้งแอป <b>ICSx⁵</b> (ฟรีใน F-Droid · ใน Play Store เสียเงิน) → กด + → วางลิงก์ด้านล่าง → จะเด้งเตือนตรงเวลา · Google Calendar อัปเดตช้า (หลายชั่วโมง) และอาจไม่เด้งเตือน</small>
   <input readonly value="${esc(h)}" id="calUrl"><button type="button" id="calCopy">คัดลอกลิงก์</button>
   <small>⚠️ ลิงก์นี้ใครได้ไปก็เห็นตารางงาน อย่าส่งนอกทีม</small>`;
   $("calCopy").onclick=async()=>{try{await navigator.clipboard.writeText(h);toast("คัดลอกแล้ว")}catch{$("calUrl").select()}};
