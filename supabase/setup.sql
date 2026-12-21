@@ -91,3 +91,10 @@ create policy "media delete" on storage.objects for delete
 create or replace function public.ping() returns text
 language sql stable as $$ select 'ok'::text $$;
 grant execute on function public.ping() to anon, authenticated;
+
+-- 6) Data API access for signed-in users (new projects no longer grant this by default; RLS still decides which rows)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.posts to authenticated;
+grant select, update on public.profiles to authenticated;
+grant execute on function public.is_approved() to authenticated;
+grant execute on function public.is_admin() to authenticated;
