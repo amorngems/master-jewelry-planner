@@ -342,7 +342,7 @@ dialog[open]::backdrop{animation:fadeIn .22s}
 
 <dialog id="dlg"><form id="frm" method="dialog">
   <h2 id="dlgTitle" style="font-size:22px">เพิ่มชิ้นงาน</h2>
-  <label id="upWrap">รูป/วิดีโอชิ้นงาน (เลือกได้หลายไฟล์พร้อมกัน)<input id="fUp" type="file" accept="image/*,video/*" multiple></label>
+  <label id="upWrap">รูป/วิดีโอชิ้นงาน (เลือกได้หลายไฟล์ ไม่จำกัดจำนวน ไฟล์ใหญ่จะย่อให้อัตโนมัติ)<input id="fUp" type="file" accept="image/*,video/*" multiple></label>
   <div id="prev" class="prevGrid"></div>
   <div class="checks" id="splitW" hidden><label><input type="checkbox" id="fSplit"> แยกเป็นการ์ดละ 1 ไฟล์ (ไม่ติ๊ก = รวมเป็นอัลบั้มเดียว)</label></div>
   <label>ชื่อชิ้นงาน<input id="fTitle" required placeholder="เช่น แหวนไพลินล้อมเพชร"></label>
@@ -507,6 +507,26 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 
 // dialog
 const ids=["fTitle","fType","fStatus","fDate","fTime","fBrief","fCap","fFile"];
+// shrink files that exceed the upload cap: photos are resized, big videos become a cover frame
+const loadImg=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
+const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,"image/jpeg",q));
+async function shrinkImage(f,limit){const u=URL.createObjectURL(f);try{const img=await loadImg(u);const w=img.naturalWidth,h=img.naturalHeight;let s=Math.min(1,6000/Math.max(w,h)),q=.92;
+  for(let k=0;k<8;k++){const c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    const b=await toBlob(c,q);if(b&&b.size<=limit)return new File([b],f.name.replace(/\.\w+$/,"")+".jpg",{type:"image/jpeg"});s*=.8;q=Math.max(.75,q-.04)}
+  throw new Error("shrink")}finally{URL.revokeObjectURL(u)}}
+async function videoFrame(f){const u=URL.createObjectURL(f),v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";v.src=u;
+  try{await new Promise((r,j)=>{v.onloadeddata=r;v.onerror=()=>j(new Error("codec"));setTimeout(()=>j(new Error("timeout")),20000)});
+    v.currentTime=Math.min(1,(v.duration||2)/2);await new Promise(r=>{v.onseeked=r;setTimeout(r,4000)});
+    const s=Math.min(1,1920/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement("canvas");c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);
+    c.getContext("2d").drawImage(v,0,0,c.width,c.height);const b=await toBlob(c,.88);if(!b)throw new Error("frame");
+    const out=new File([b],f.name.replace(/\.\w+$/,"")+"-cover.jpg",{type:"image/jpeg"});out._cover=f.name;return out}finally{URL.revokeObjectURL(u)}}
+async function fitFile(f,limit){
+  if(f.size<=limit)return f;
+  if(f.type.startsWith("image/"))return shrinkImage(f,limit);
+  if(f.type.startsWith("video/"))return videoFrame(f);
+  throw new Error("big");
+}
+const LIMIT=50*1024*1024-200*1024;
 let dlgMedia=[],newFiles=[];
 const mediaOf=it=>it?.media||(it?.thumb?[{path:it.thumb,type:it.thumbType||""}]:[]);
 function renderPrev(){
@@ -540,15 +560,16 @@ $("frm").addEventListener("submit",async e=>{
   it.posted=(it.posted||[]).filter(p=>plats.includes(p));
   if(it.status==="done"&&it.posted.length<plats.length)it.posted=plats.slice();
   if($("saveBtn").disabled)return;
-  const big=newFiles.find(f=>f.size>50*1024*1024);if(big){toast(big.name+" ใหญ่เกิน 50 MB");return}
   const files=newFiles.slice(),before=mediaOf(editing).map(m=>m.path),keep=dlgMedia.slice();
   const split=!editing&&files.length>1&&$("fSplit").checked;
   $("saveBtn").disabled=true;
   const up=[];
   for(let i=0;i<files.length;i++){const f=files[i];
-    try{toast("กำลังอัปโหลด "+(i+1)+"/"+files.length+" …");const path=it.id+"/"+Date.now()+"-"+i+"-"+f.name.replace(/[^\w.\-]/g,"_");
-      const {error}=await sb.storage.from("media").upload(path,f,{contentType:f.type,upsert:false});if(error)throw error;up.push({path,type:f.type})}
-    catch(err){toast("อัปโหลด "+f.name+" ไม่สำเร็จ")}}
+    try{toast("กำลังอัปโหลด "+(i+1)+"/"+files.length+" …");const g=await fitFile(f,LIMIT);
+      if(g._cover)toast("วิดีโอ "+f.name+" ใหญ่เกิน 50 MB → เก็บเป็นภาพปกแทน ตัวเต็มใส่ลิงก์ Drive");
+      const path=it.id+"/"+Date.now()+"-"+i+"-"+g.name.replace(/[^\w.\-]/g,"_");
+      const r=await retry(()=>sb.storage.from("media").upload(path,g,{contentType:g.type,upsert:false}));if(r?.error)throw r.error;up.push({path,type:g.type,...(g._cover?{cover:g._cover}:{})})}
+    catch(err){toast(f.name+(err.message==="codec"||err.message==="big"?" ใหญ่เกินและย่อไม่ได้ → ใส่ลิงก์ Drive แทน":" อัปโหลดไม่สำเร็จ"))}}
   $("saveBtn").disabled=false;
   const gone=before.filter(p=>!keep.some(m=>m.path===p));if(gone.length)sb.storage.from("media").remove(gone);
   const setMedia=(x,list)=>{x.media=list;x.thumb=list[0]?.path||"";x.thumbType=list[0]?.type||"";return x};
