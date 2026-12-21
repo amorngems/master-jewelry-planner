@@ -100,3 +100,9 @@ Supabase ฟรีจะพักโปรเจกต์ที่ไม่ม�
 2. Supabase → Edge Functions → Deploy a new function → Via Editor → ชื่อ `push` → วางโค้ดจาก `supabase/functions/push/index.ts` → Deploy → Settings ปิด **Verify JWT**
 3. พนักงานกด **🔔 แจ้งเตือน** ในแอป → อนุญาต (iPhone: เพิ่มลงหน้าจอโฮมก่อน แล้วเปิดจากไอคอน)
 - เด้งก่อน 1 ชม. และตอนถึงเวลา (งานที่ไม่ใส่เวลา = 10:00)
+
+## ซิงค์เข้า Google Calendar จริง (เด้งเตือนได้)
+
+- ใช้ `google-apps-script/calendar-sync.gs` ใน script.google.com ของบัญชีเจ้าของร้าน
+- ใส่ลิงก์จากปุ่ม **ลงปฏิทินมือถือ → คัดลอกลิงก์** ใน `FEED_LINK` → รัน `setup` ครั้งเดียว → ซิงค์ทุก 5 นาที
+- แชร์ปฏิทิน "Master Jewelry · ลงโพสต์" ให้พนักงาน → พนักงานตั้งการแจ้งเตือนของปฏิทินนี้ครั้งเดียว
