@@ -5,10 +5,10 @@
  * 1. https://script.google.com → New project → paste this whole file.
  * 2. Put the link from the app's "ลงปฏิทินมือถือ" → "คัดลอกลิงก์" button into FEED_LINK below.
  * 3. Choose function "setup" at the top → Run → allow access.
- * It then syncs every 5 minutes by itself. Share the calendar "Master Jewelry · ลงโพสต์" with staff.
+ * It then syncs every 5 minutes by itself. Share the calendar "MJ แจ้งเตือนลงโพสต์" with staff.
  */
 const FEED_LINK = 'วางลิงก์จากปุ่ม คัดลอกลิงก์ ตรงนี้';
-const CAL_NAME = 'Master Jewelry · ลงโพสต์';
+const CAL_NAME = 'MJ แจ้งเตือนลงโพสต์';
 const REMIND_MINUTES = [60, 0];          // pop-ups: 1 hour before, and at the time
 const DEFAULT_TIME = '10:00';            // used when an item has no time
 const SUPABASE_URL = 'https://eepkenjapxtmtcriqkpe.supabase.co';
@@ -32,9 +32,13 @@ function feedKey_() {
 }
 
 function calendar_() {
-  const found = CalendarApp.getCalendarsByName(CAL_NAME);
-  if (found.length) return found[0];
-  const cal = CalendarApp.createCalendar(CAL_NAME, { timeZone: 'Asia/Bangkok', color: CalendarApp.Color.BLUE });
+  // Only a calendar this account owns can be written to (a calendar added "from URL" is read-only).
+  const props = PropertiesService.getScriptProperties();
+  const saved = props.getProperty('CAL_ID');
+  if (saved) { const c = CalendarApp.getCalendarById(saved); if (c && c.isOwnedByMe()) return c; }
+  let cal = CalendarApp.getCalendarsByName(CAL_NAME).filter(c => c.isOwnedByMe())[0];
+  if (!cal) cal = CalendarApp.createCalendar(CAL_NAME, { timeZone: 'Asia/Bangkok', color: CalendarApp.Color.BLUE });
+  props.setProperty('CAL_ID', cal.getId());
   return cal;
 }
 
