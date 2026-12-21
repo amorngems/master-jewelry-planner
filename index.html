@@ -70,6 +70,7 @@ section{padding:28px 0}
 .acts button{min-height:36px;font-size:13px;padding:0 12px}
 .acts a{font-size:13px;color:var(--blue);align-self:center;text-decoration:none}
 .acts a:hover{text-decoration:underline}
+.calBody{display:grid;gap:10px}.calBody a.calA{display:block;text-align:center;padding:12px;border-radius:12px;background:var(--blueD);color:#fff;text-decoration:none;font-weight:600}.calBody a.calB{background:#fff;color:var(--blueD);border:1px solid #c9d6ee}.calBody small{color:#5b6b88;line-height:1.5}.calBody input{width:100%;font-size:12px}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:#fff;color:var(--ink);box-shadow:0 20px 60px #0f1f3d33}
 dialog::backdrop{background:#0f1f3d73}
 form{padding:24px;display:grid;gap:14px}
@@ -300,7 +301,7 @@ dialog[open]::backdrop{animation:fadeIn .22s}
     <div class="stats" id="stats"></div>
   </div>
   <button class="pri shine" id="addBtn"><span class="plus">+</span> เพิ่มชิ้นงาน</button>
-  <div class="usr"><span id="who"></span><button id="adminBtn" hidden>จัดการผู้ใช้ <span id="pendN"></span></button><button id="pwBtn">เปลี่ยนรหัสผ่าน</button><button id="outBtn">ออกจากระบบ</button></div>
+  <div class="usr"><span id="who"></span><button id="adminBtn" hidden>จัดการผู้ใช้ <span id="pendN"></span></button><button id="calBtn">ลงปฏิทินมือถือ</button><button id="pwBtn">เปลี่ยนรหัสผ่าน</button><button id="outBtn">ออกจากระบบ</button></div>
 </div></header>
 
 <div id="due"><div class="wrap">
@@ -330,6 +331,13 @@ dialog[open]::backdrop{animation:fadeIn .22s}
   <p class="note" style="margin:0">คนที่สมัครเข้ามาจะยังเข้าดูงานไม่ได้ จนกว่าแอดมินจะกดอนุญาต</p>
   <div class="ulist" id="ulist"></div>
   <div class="foot"><span></span><button>ปิด</button></div>
+</form></dialog>
+
+<dialog id="calDlg"><form method="dialog" style="padding:24px;display:grid;gap:14px">
+  <h2 style="font-size:22px">เตือนในแอปปฏิทิน</h2>
+  <p class="note" style="margin:0">กดครั้งเดียว งานทุกชิ้นที่มีวันที่จะขึ้นในปฏิทินของคุณเอง พร้อมเด้งเตือนก่อน 1 ชม. และตอนถึงเวลา · งานใหม่/แก้ไขอัปเดตเอง</p>
+  <div id="calBody" class="calBody"><p class="empty">กำลังโหลด…</p></div>
+  <div class="foot"><button type="button" id="calRotate" hidden>รีเซ็ตลิงก์ (ตัดคนเก่า)</button><button>ปิด</button></div>
 </form></dialog>
 
 <dialog id="pwDlg"><form id="pwForm" style="padding:24px;display:grid;gap:14px">
@@ -639,6 +647,22 @@ $("outBtn").onclick=()=>sb.auth.signOut();
 // password
 function openPw(title){$("pwTitle").textContent=title;$("pwNew").value=$("pwNew2").value="";$("pwErr").textContent="";$("pwDlg").showModal()}
 $("pwBtn").onclick=()=>openPw("เปลี่ยนรหัสผ่าน");
+// calendar subscription
+const calFeed=k=>C.SUPABASE_URL.replace(/^https?:\/\//,"")+"/functions/v1/calendar?k="+encodeURIComponent(k);
+async function loadCal(){
+  const b=$("calBody");b.innerHTML='<p class="empty">กำลังโหลด…</p>';
+  const{data:k,error}=await sb.rpc("calendar_link");
+  if(error||!k){b.innerHTML='<p class="empty">ยังเปิดใช้ไม่ได้ (แอดมินต้องตั้งค่าปฏิทินใน Supabase ก่อน)</p>';return}
+  const f=calFeed(k),w="webcal://"+f,h="https://"+f;
+  b.innerHTML=`<a class="calA" href="${esc(w)}">📅 iPhone / iPad / Mac</a>
+  <a class="calA calB" target="_blank" rel="noopener" href="${esc("https://calendar.google.com/calendar/r?cid="+encodeURIComponent(w))}">Google Calendar</a>
+  <small>Android: แนะนำแอป <b>ICSx⁵</b> (ฟรี) → กด + → วางลิงก์ด้านล่าง → จะเด้งเตือนตรงเวลา · Google Calendar อัปเดตช้า (หลายชั่วโมง) และอาจไม่เด้งเตือน</small>
+  <input readonly value="${esc(h)}" id="calUrl"><button type="button" id="calCopy">คัดลอกลิงก์</button>
+  <small>⚠️ ลิงก์นี้ใครได้ไปก็เห็นตารางงาน อย่าส่งนอกทีม</small>`;
+  $("calCopy").onclick=async()=>{try{await navigator.clipboard.writeText(h);toast("คัดลอกแล้ว")}catch{$("calUrl").select()}};
+}
+$("calBtn").onclick=()=>{$("calRotate").hidden=!(me&&me.role==="admin");$("calDlg").showModal();loadCal()};
+$("calRotate").onclick=async()=>{if(!confirm("รีเซ็ตลิงก์? ทุกคนที่ลงปฏิทินไว้ต้องกดลงใหม่"))return;const{error}=await sb.rpc("calendar_rotate_key");if(error){toast("รีเซ็ตไม่สำเร็จ");return}toast("รีเซ็ตแล้ว ส่งให้ทีมกดลงใหม่");loadCal()};
 $("pwCancel").onclick=()=>$("pwDlg").close();
 $("pwForm").addEventListener("submit",async e=>{e.preventDefault();
   if($("pwNew").value!==$("pwNew2").value){$("pwErr").textContent="รหัสผ่านสองช่องไม่ตรงกัน";return}

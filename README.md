@@ -86,3 +86,10 @@ Supabase ฟรีจะพักโปรเจกต์ที่ไม่ม�
 - รัน `supabase/line-notify.sql` ใน SQL Editor
 - ทดสอบส่งทันที: `select public.line_daily_digest(true);`
 - วันไหนไม่มีงานครบกำหนด → ไม่ส่ง (ประหยัดโควตา LINE ฟรี 300 ข้อความ/เดือน นับตามจำนวนผู้รับ)
+
+## เตือนในแอปปฏิทิน (iPhone / Google Calendar / Android)
+
+1. รัน `supabase/calendar.sql` ใน SQL Editor (สร้างกุญแจลับใน Vault ให้อัตโนมัติ)
+2. Supabase → Edge Functions → Deploy a new function → Via Editor → ชื่อ `calendar` → วางโค้ดจาก `supabase/functions/calendar/index.ts` → Deploy → ตั้งค่า function ปิด **Verify JWT**
+3. ในแอปกดปุ่ม **ลงปฏิทินมือถือ** → เลือกปฏิทินของเครื่อง
+- ถ้าพนักงานออก: แอดมินกด **รีเซ็ตลิงก์** แล้วให้ทีมกดลงใหม่
