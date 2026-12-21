@@ -93,3 +93,10 @@ Supabase ฟรีจะพักโปรเจกต์ที่ไม่ม�
 2. Supabase → Edge Functions → Deploy a new function → Via Editor → ชื่อ `calendar` → วางโค้ดจาก `supabase/functions/calendar/index.ts` → Deploy → ตั้งค่า function ปิด **Verify JWT**
 3. ในแอปกดปุ่ม **ลงปฏิทินมือถือ** → เลือกปฏิทินของเครื่อง
 - ถ้าพนักงานออก: แอดมินกด **รีเซ็ตลิงก์** แล้วให้ทีมกดลงใหม่
+
+## แจ้งเตือนเด้งบนมือถือ (Web Push)
+
+1. รัน `supabase/push.sql` ใน SQL Editor (สร้างกุญแจใน Vault และตั้งให้เช็คทุก 5 นาทีอัตโนมัติ)
+2. Supabase → Edge Functions → Deploy a new function → Via Editor → ชื่อ `push` → วางโค้ดจาก `supabase/functions/push/index.ts` → Deploy → Settings ปิด **Verify JWT**
+3. พนักงานกด **🔔 แจ้งเตือน** ในแอป → อนุญาต (iPhone: เพิ่มลงหน้าจอโฮมก่อน แล้วเปิดจากไอคอน)
+- เด้งก่อน 1 ชม. และตอนถึงเวลา (งานที่ไม่ใส่เวลา = 10:00)

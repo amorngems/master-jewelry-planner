@@ -5,6 +5,8 @@ const URL_ = "https://eepkenjapxtmtcriqkpe.supabase.co";
 const KEY = "sb_publishable_D12VmEwknHeexfWOTXFc7A_AYz-Cly_"; // public key, same as config.js
 const APP = "https://amorngems.github.io/master-jewelry-planner/";
 const PL: Record<string, string> = { ig: "Instagram", fb: "Facebook", tt: "TikTok", ln: "LINE OA" };
+const SH: Record<string, string> = { ig: "IG", fb: "FB", tt: "TikTok", ln: "LINE OA" };
+const ST: Record<string, string> = { prep: "ต้องทำ", ready: "พร้อมลง", sched: "พร้อมลง" };
 const TY: Record<string, string> = { photo: "รูป", video: "วิดีโอ", reel: "Reels", carousel: "อัลบั้ม" };
 
 const esc = (s: string) => String(s ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
@@ -42,10 +44,12 @@ Deno.serve(async (req) => {
     const start = new Date(Date.UTC(y, m - 1, d, hh - 7, mm)); // Bangkok = UTC+7, no DST
     const end = new Date(start.getTime() + 30 * 60000);
     const posted: string[] = it.posted || [];
-    const left = (it.plats || []).filter((p: string) => !posted.includes(p)).map((p: string) => PL[p] || p);
+    const leftK = (it.plats || []).filter((p: string) => !posted.includes(p));
+    const left = leftK.map((p: string) => PL[p] || p);
+    const leftS = leftK.map((p: string) => SH[p] || p);
     const desc = [
-      left.length ? "ยังต้องลง: " + left.join(", ") : "",
-      TY[it.type] ? "ประเภท: " + TY[it.type] : "",
+      left.length ? "ลงที่: " + left.join(", ") : "",
+      "สถานะ: " + (ST[it.status] || "ต้องทำ"),
       it.brief ? "บรีฟ: " + it.brief : "",
       it.cap ? "แคปชัน: " + it.cap : "",
       "เปิดแอป: " + APP,
@@ -57,7 +61,7 @@ Deno.serve(async (req) => {
       `LAST-MODIFIED:${stamp(new Date(updated_at || Date.now()))}`,
       `DTSTART:${stamp(start)}`,
       `DTEND:${stamp(end)}`,
-      `SUMMARY:${esc("💎 ลงโพสต์: " + (it.title || "(ไม่มีชื่อ)") + (left.length ? " · " + left.join(", ") : ""))}`,
+      `SUMMARY:${esc("💎 " + (it.title || "(ไม่มีชื่อ)") + (leftS.length ? " · " + leftS.join(", ") : ""))}`,
       `DESCRIPTION:${esc(desc)}`,
       `URL:${APP}`,
       "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc("อีก 1 ชม. ลงโพสต์: " + (it.title || ""))}`, "TRIGGER:-PT1H", "END:VALARM",
