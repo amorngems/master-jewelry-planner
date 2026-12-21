@@ -344,6 +344,7 @@ dialog[open]::backdrop{animation:fadeIn .22s}
   <h2 style="font-size:22px">🔔 แจ้งเตือนเด้งบนเครื่องนี้</h2>
   <p class="note" style="margin:0">เปิดครั้งเดียวต่อเครื่อง · ทุกงานที่มีวันที่จะเด้งเตือน <b>ก่อน 1 ชม.</b> และ <b>ตอนถึงเวลา</b> แม้ไม่ได้เปิดแอปอยู่ · งานใหม่ไม่ต้องตั้งอะไรเพิ่ม</p>
   <div id="pushBody" class="calBody"></div>
+  <div id="pushAdm" class="calBody" hidden style="border-top:1px solid #eef2f8;padding-top:14px"><small><b>แอดมิน</b> · ส่งข้อความทดสอบไปทุกเครื่องที่เปิดแจ้งเตือนไว้ (ไม่ต้องมีงาน)</small><button type="button" class="calA" id="pushAll">📣 ทดสอบส่งทุกเครื่อง</button><small id="pushAllRes"></small></div>
   <div class="foot"><span></span><button>ปิด</button></div>
 </form></dialog>
 
@@ -710,7 +711,14 @@ async function pushOff(){
   try{const sub=await pushSub();if(sub){await sb.from("push_subs").delete().eq("endpoint",sub.endpoint);await sub.unsubscribe()}}catch(e){console.error(e)}
   toast("ปิดแจ้งเตือนเครื่องนี้แล้ว");renderPush();
 }
-$("pushBtn").onclick=()=>{$("pushDlg").showModal();renderPush()};
+$("pushBtn").onclick=()=>{$("pushAdm").hidden=!(me&&me.role==="admin");$("pushAllRes").textContent="";$("pushDlg").showModal();renderPush()};
+$("pushAll").onclick=async()=>{const b=$("pushAll"),r=$("pushAllRes");b.disabled=true;r.textContent="กำลังส่ง…";
+  try{const{data:{session}}=await sb.auth.getSession();
+    const x=await fetch(pushFn("testall=1"),{method:"POST",headers:{Authorization:"Bearer "+session.access_token}});const j=await x.json();
+    if(x.status===403)r.textContent="เฉพาะแอดมินเท่านั้น";
+    else if(!x.ok)r.textContent="ส่งไม่สำเร็จ (แอดมินต้องอัปเดตระบบแจ้งเตือนใน Supabase ก่อน)";
+    else r.textContent=j.devices?`ส่งแล้ว ${j.sent}/${j.devices} เครื่อง`+(j.sent<j.devices?" · เครื่องที่ไม่ได้รับ อาจปิดแจ้งเตือนหรือถอนการติดตั้งไปแล้ว":""):"ยังไม่มีเครื่องไหนเปิดแจ้งเตือน";
+  }catch{r.textContent="ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ต"}b.disabled=false};
 // calendar subscription
 const calFeed=k=>C.SUPABASE_URL.replace(/^https?:\/\//,"")+"/functions/v1/calendar?k="+encodeURIComponent(k);
 async function loadCal(){

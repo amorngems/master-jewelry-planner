@@ -3,6 +3,7 @@
 //   GET  ?key=1   -> the public push key the app needs to subscribe (made on first call, kept in Vault)
 //   POST ?run=1   -> called by pg_cron every 5 minutes with header x-cron-key; sends due reminders
 //   POST ?test=1  -> called by a signed-in user (Authorization: Bearer <their token>); sends a test to their own devices
+//   POST ?testall=1 -> admins only; sends a test to every device of every approved user
 const SB = Deno.env.get("SUPABASE_URL") || "https://eepkenjapxtmtcriqkpe.supabase.co";
 const APP = "https://amorngems.github.io/master-jewelry-planner/";
 const PUB = "sb_publishable_D12VmEwknHeexfWOTXFc7A_AYz-Cly_";
@@ -122,11 +123,20 @@ Deno.serve(async (req) => {
       return json({ due: due.length, devices: subs.length, sent });
     }
 
-    if (q.has("test")) {
+    if (q.has("test") || q.has("testall")) {
       const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: PUB, Authorization: "Bearer " + tok } });
       if (!u.ok) return json({ error: "not signed in" }, 401);
       const { id } = await u.json();
+      if (q.has("testall")) {
+        let subs: Sub[];
+        try { subs = await rpc("push_all_subs_for_admin", { uid: id }) as Sub[]; } catch { return json({ error: "admins only" }, 403); }
+        let sent = 0;
+        const msg = { title: "📣 ทดสอบแจ้งเตือนจากแอดมิน", body: "💎 ถ้าเห็นข้อความนี้ เครื่องนี้พร้อมรับเตือนลงโพสต์แล้ว", tag: "test-all-" + Date.now(), url: APP };
+        const results = await Promise.all(subs.map((s) => send(s, msg)));
+        for (const st of results) if (st > 0 && st < 300) sent++;
+        return json({ devices: subs.length, sent });
+      }
       const subs = await rpc("push_subs_of", { uid: id }) as Sub[];
       let sent = 0;
       for (const s of subs) if ((await send(s, { title: "ทดสอบแจ้งเตือน ✅", body: "💎 เครื่องนี้จะได้รับการเตือนก่อนลงโพสต์ 1 ชม. และตอนถึงเวลา", tag: "test", url: APP })) < 300) sent++;

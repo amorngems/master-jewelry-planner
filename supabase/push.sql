@@ -128,3 +128,16 @@ select cron.schedule('push-reminders', '*/5 * * * *', $cron$
       'x-cron-key', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron_key' limit 1)),
     timeout_milliseconds := 20000)
 $cron$);
+
+-- 5) Admin test: every device of every approved user (only when uid is an admin)
+create or replace function public.push_all_subs_for_admin(uid uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles where id = uid and role = 'admin' and approved) then
+    raise exception 'admins only' using errcode = '42501';
+  end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)), '[]'::jsonb)
+          from push_subs s join profiles pr on pr.id = s.user_id where pr.approved);
+end $$;
+revoke all on function public.push_all_subs_for_admin(uuid) from public, anon, authenticated;
+grant execute on function public.push_all_subs_for_admin(uuid) to service_role;
