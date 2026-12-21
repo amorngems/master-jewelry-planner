@@ -86,3 +86,8 @@ create policy "media insert" on storage.objects for insert
 drop policy if exists "media delete" on storage.objects;
 create policy "media delete" on storage.objects for delete
   using (bucket_id = 'media' and public.is_approved());
+
+-- 5) ฟังก์ชันสำหรับปลุกฐานข้อมูลทุกวัน (เรียกจาก GitHub Actions) ไม่อ่านข้อมูลใดๆ
+create or replace function public.ping() returns text
+language sql stable as $$ select 'ok'::text $$;
+grant execute on function public.ping() to anon, authenticated;
