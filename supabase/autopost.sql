@@ -107,6 +107,7 @@ begin
     d := jsonb_set(d, '{posted}', posted);
     if not exists (select 1 from jsonb_array_elements_text(coalesce(d->'plats', '[]'::jsonb)) x where not posted ? x) then
       d := jsonb_set(d, '{status}', '"done"');
+      d := jsonb_set(d, '{doneAt}', to_jsonb(now()));
     end if;
   end if;
   d := jsonb_set(d, '{rev}', to_jsonb((extract(epoch from now()) * 1000)::bigint));

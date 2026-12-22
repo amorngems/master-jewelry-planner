@@ -500,6 +500,7 @@ function card(it){
     <div class="when ${late?"late":""}">${TY[it.type]||""} · ${fmt(it.date)}${it.time&&it.date?" "+esc(it.time):""}${late?" · เลยกำหนด":""}</div>
     ${it.brief?`<p class="brief">${esc(it.brief)}</p>`:""}
     ${autoLine(it)}
+    ${it.filesRemovedAt?`<p class="auto" style="color:var(--mut)">🗑️ ลบไฟล์แล้ว (ลงครบเกิน 7 วัน)</p>`:it.status==="done"&&mediaOf(it).length?`<p class="auto" style="color:var(--mut)">🗑️ ไฟล์จะถูกลบ ${fmt(ymd(new Date(new Date(it.doneAt||Date.now()).getTime()+7*864e5)))}</p>`:""}
     <div class="plats">${(it.plats||[]).map(p=>`<button class="plat ${posted.includes(p)?"on":""} ${lastTog===it.id+p?"pop":""}" data-tog="${esc(it.id)}" data-p="${p}" aria-pressed="${posted.includes(p)}"><span class="pi">${PICON[p]}</span>${PL[p]}${posted.includes(p)?'<span class="ck">✓</span>':""}</button>`).join("")}</div>
     <div class="acts">${it.status!=="done"?`<button class="nxt" data-next="${esc(it.id)}">${ST[Math.min(ST.findIndex(x=>x[0]===it.status)+1,2)][1]}<span class="arr">→</span></button>`:""}${/^https:\/\//.test(it.file||"")?`<a href="${esc(it.file)}" target="_blank" rel="noopener" class="lnk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10H3z"/></svg>เปิดไฟล์ใน Drive</a>`:it.file?`<span class="when">ไฟล์: ${esc(it.file)}</span>`:""}</div>
   </div></div>`;
@@ -522,6 +523,7 @@ let pending=0;
 function busy(d){pending+=d;document.body.classList.toggle("saving",pending>0)}
 async function save(it){
   it.rev=Date.now();
+  if(it.status==="done"){if(!it.doneAt)it.doneAt=new Date().toISOString()}else delete it.doneAt;
   const i=items.findIndex(x=>x.id===it.id),prev=i<0?null:items[i];
   if(i<0)items.push(it);else items[i]=it;schedule();
   busy(1);const r=await retry(()=>sb.from("posts").upsert({id:it.id,data:it,updated_at:new Date().toISOString()}));busy(-1);

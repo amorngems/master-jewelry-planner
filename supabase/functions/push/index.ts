@@ -5,7 +5,8 @@
 //   POST ?test=1  -> called by a signed-in user (Authorization: Bearer <their token>); sends a test to their own devices
 //   POST ?testall=1 -> admins only; sends a test to every device of every approved user
 //   POST ?metasetup=1 -> admins only; body {token, page?}: connects the Facebook Page (+ its Instagram) for auto-posting
-// ?run also auto-posts to Facebook/Instagram the posts marked "auto" whose time has come (see autopost.sql).
+// ?run also auto-posts to Facebook/Instagram the posts marked "auto" whose time has come (see autopost.sql),
+// and deletes the files of posts that have been done for 7 days (see cleanup.sql).
 const SB = Deno.env.get("SUPABASE_URL") || "https://eepkenjapxtmtcriqkpe.supabase.co";
 const APP = "https://amorngems.github.io/master-jewelry-planner/";
 const PUB = "sb_publishable_D12VmEwknHeexfWOTXFc7A_AYz-Cly_";
@@ -265,6 +266,22 @@ async function metaSetup(token: string, pageId?: string) {
   return { ok: true, page: cfg.page_name, ig: cfg.ig_name || null };
 }
 
+// 7 days after a post is done, delete its files (the card stays). See cleanup.sql.
+async function cleanup() {
+  const rows = await rpc("cleanup_take") as { id: string; media: M[] }[];
+  let removed = 0;
+  for (const r of rows) {
+    const paths = [...new Set(r.media.flatMap((m) => [m.path, m.ig]).filter((x): x is string => !!x))];
+    if (paths.length) {
+      const res = await fetch(`${SB}/storage/v1/object/media`, { method: "DELETE", headers: svcHeaders(), body: JSON.stringify({ prefixes: paths }) });
+      if (!res.ok) { console.error("cleanup", r.id, res.status, await res.text()); continue; }
+    }
+    await rpc("cleanup_mark", { pid: r.id });
+    removed++;
+  }
+  return removed;
+}
+
 async function signedInUser(req: Request) {
   const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: PUB, Authorization: "Bearer " + tok } });
@@ -293,7 +310,9 @@ Deno.serve(async (req) => {
       for (const d of due) for (const s of subs) if ((await send(s, message(d.kind, { ...d.data, id: d.id }))) < 300) sent++;
       let auto: unknown = null;
       try { auto = await autopost(subs); } catch (e) { console.error("autopost", e); auto = { error: String(e) }; }
-      return json({ due: due.length, devices: subs.length, sent, auto });
+      let cleaned: unknown = null;
+      try { cleaned = await cleanup(); } catch (e) { console.error("cleanup", e); cleaned = { error: String(e) }; }
+      return json({ due: due.length, devices: subs.length, sent, auto, cleaned });
     }
 
     if (q.has("metasetup")) {
