@@ -4,6 +4,8 @@
 //   POST ?run=1   -> called by pg_cron every 5 minutes with header x-cron-key; sends due reminders
 //   POST ?test=1  -> called by a signed-in user (Authorization: Bearer <their token>); sends a test to their own devices
 //   POST ?testall=1 -> admins only; sends a test to every device of every approved user
+//   POST ?metasetup=1 -> admins only; body {token, page?}: connects the Facebook Page (+ its Instagram) for auto-posting
+// ?run also auto-posts to Facebook/Instagram the posts marked "auto" whose time has come (see autopost.sql).
 const SB = Deno.env.get("SUPABASE_URL") || "https://eepkenjapxtmtcriqkpe.supabase.co";
 const APP = "https://amorngems.github.io/master-jewelry-planner/";
 const PUB = "sb_publishable_D12VmEwknHeexfWOTXFc7A_AYz-Cly_";
@@ -95,14 +97,183 @@ async function send(sub: Sub, msg: Record<string, unknown>) {
 }
 
 function message(kind: string, it: any) {
-  const left = (it.plats || []).filter((p: string) => !(it.posted || []).includes(p)).map((p: string) => PL[p] || p);
+  const auto = it.auto && it.status === "ready" ? (it.plats || []).filter((p: string) => (p === "fb" || p === "ig") && !(it.posted || []).includes(p)) : [];
+  const left = (it.plats || []).filter((p: string) => !(it.posted || []).includes(p) && !auto.includes(p)).map((p: string) => PL[p] || p);
   const when = it.time || "10:00";
+  const parts = [`💎 ${it.title || "(ไม่มีชื่อ)"}`];
+  if (left.length) parts.push((auto.length ? "ลงเอง: " : "") + left.join(", "));
+  if (auto.length) parts.push(`🤖 ระบบลง ${auto.map((p: string) => PL[p]).join(", ")} ให้`);
   return {
     title: kind === "pre" ? `อีก 1 ชม. ลงโพสต์ ${when}` : `ถึงเวลาลงโพสต์แล้ว · ${when}`,
-    body: `💎 ${it.title || "(ไม่มีชื่อ)"}${left.length ? " · " + left.join(", ") : ""}`,
+    body: parts.join(" · "),
     tag: `${it.id}-${kind}`,
     url: APP,
   };
+}
+
+// ---------- Auto-post to Facebook Page + Instagram (Meta Graph API) ----------
+const G = "https://graph.facebook.com/v23.0";
+type MetaCfg = { page_id: string; page_name: string; page_token: string; ig_id?: string; ig_name?: string; since?: string };
+async function graph(path: string, params: Record<string, string>, method = "POST") {
+  const body = new URLSearchParams(params);
+  const r = method === "GET" ? await fetch(`${G}/${path}?${body}`) : await fetch(`${G}/${path}`, { method, body });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error?.error_user_msg || j.error?.message || `Meta ${r.status}`);
+  return j;
+}
+async function signed(path: string) {
+  const r = await fetch(`${SB}/storage/v1/object/sign/media/${path.split("/").map(encodeURIComponent).join("/")}`,
+    { method: "POST", headers: svcHeaders(), body: JSON.stringify({ expiresIn: 7200 }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.signedURL) throw new Error("หาไฟล์ในคลังไม่เจอ: " + path);
+  return `${SB}/storage/v1${j.signedURL}`;
+}
+type M = { path: string; ig?: string; type?: string; cover?: string };
+function mediaList(it: any): M[] {
+  const list: M[] = it.media || (it.thumb ? [{ path: it.thumb, type: it.thumbType || "" }] : []);
+  return list.filter((m) => m.path && !m.cover);
+}
+const isVid = (m: M) => String(m.type || "").startsWith("video");
+
+async function postFB(cfg: MetaCfg, it: any) {
+  const all = mediaList(it), imgs = all.filter((m) => !isVid(m)), vids = all.filter(isVid), cap = it.cap || "";
+  const tok = cfg.page_token;
+  if (!all.length) throw new Error("งานนี้ไม่มีรูป/วิดีโอในแอป");
+  if (!imgs.length) {
+    const v = await graph(`${cfg.page_id}/videos`, { file_url: await signed(vids[0].path), description: cap, access_token: tok });
+    return { link: `https://www.facebook.com/${v.id}`, note: vids.length > 1 ? "FB ลงได้ทีละ 1 วิดีโอ" : "" };
+  }
+  const note = vids.length ? "FB ลงรูปกับวิดีโอในโพสต์เดียวกันไม่ได้ → ลงเฉพาะรูป" : "";
+  if (imgs.length === 1) {
+    const p = await graph(`${cfg.page_id}/photos`, { url: await signed(imgs[0].path), caption: cap, access_token: tok });
+    return { link: `https://www.facebook.com/${p.post_id || p.id}`, note };
+  }
+  const params: Record<string, string> = { message: cap, access_token: tok };
+  const ids: string[] = [];
+  for (const m of imgs.slice(0, 30)) ids.push((await graph(`${cfg.page_id}/photos`, { url: await signed(m.path), published: "false", access_token: tok })).id);
+  ids.forEach((id, i) => params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: id }));
+  const f = await graph(`${cfg.page_id}/feed`, params);
+  return { link: `https://www.facebook.com/${f.id}`, note };
+}
+
+type IgInfo = { container?: string; children?: string[]; cap: string; note?: string };
+async function igStart(cfg: MetaCfg, it: any): Promise<IgInfo> {
+  if (!cfg.ig_id) throw new Error("เพจยังไม่ได้ผูกบัญชี IG Business/Creator");
+  const all = mediaList(it), cap = it.cap || "", tok = cfg.page_token;
+  if (!all.length) throw new Error("งานนี้ไม่มีรูป/วิดีโอในแอป");
+  const note = all.length > 10 ? "IG ลงได้สูงสุด 10 ไฟล์ → ลง 10 ไฟล์แรก" : "";
+  const url = (m: M) => signed(m.ig || m.path);
+  if (all.length === 1) {
+    const m = all[0];
+    const c = await graph(`${cfg.ig_id}/media`, isVid(m)
+      ? { media_type: "REELS", video_url: await url(m), caption: cap, share_to_feed: "true", access_token: tok }
+      : { image_url: await url(m), caption: cap, access_token: tok });
+    return { container: c.id, cap, note };
+  }
+  const children: string[] = [];
+  for (const m of all.slice(0, 10)) {
+    const c = await graph(`${cfg.ig_id}/media`, isVid(m)
+      ? { media_type: "VIDEO", video_url: await url(m), is_carousel_item: "true", access_token: tok }
+      : { image_url: await url(m), is_carousel_item: "true", access_token: tok });
+    children.push(c.id);
+  }
+  return { children, cap, note };
+}
+async function igStatus(id: string, tok: string) {
+  const s = await graph(id, { fields: "status_code,status", access_token: tok }, "GET");
+  if (s.status_code === "ERROR" || s.status_code === "EXPIRED") throw new Error("IG ไม่รับไฟล์: " + (s.status || s.status_code));
+  return s.status_code as string;
+}
+// Moves an Instagram upload forward. Returns the post link when published, or the info to wait with.
+async function igStep(cfg: MetaCfg, info: IgInfo): Promise<{ link?: string; info: IgInfo }> {
+  const tok = cfg.page_token;
+  if (!info.container && info.children) {
+    const st = await Promise.all(info.children.map((c) => igStatus(c, tok)));
+    if (!st.every((x) => x === "FINISHED")) return { info };
+    info = { ...info, container: (await graph(`${cfg.ig_id}/media`, { media_type: "CAROUSEL", children: info.children.join(","), caption: info.cap, access_token: tok })).id };
+  }
+  if ((await igStatus(info.container!, tok)) !== "FINISHED") return { info };
+  const pub = await graph(`${cfg.ig_id}/media_publish`, { creation_id: info.container!, access_token: tok });
+  let link = "https://www.instagram.com/" + (cfg.ig_name || "");
+  try { link = (await graph(pub.id, { fields: "permalink", access_token: tok }, "GET")).permalink || link; } catch { /* link is optional */ }
+  return { link, info };
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function autopost(subs: Sub[]) {
+  const { due, wait } = await rpc("autopost_due") as { due: any[]; wait: any[] };
+  if (!due.length && !wait.length) return { posted: 0, failed: 0, waiting: 0 };
+  const cfg = await rpc("meta_cfg_get") as MetaCfg | null;
+  let posted = 0, failed = 0, waiting = 0;
+  const tell = (msg: Record<string, unknown>) => Promise.all(subs.map((s) => send(s, msg)));
+  const mark = (d: any, st: string, info: unknown) => rpc("autopost_mark", { pid: d.id, pl: d.plat, t: d.at, st, inf: info });
+  const done = async (d: any, link: string, note = "") => {
+    posted++;
+    await mark(d, "done", { link, note });
+    await tell({ title: `✅ ระบบลง ${PL[d.plat]} แล้ว`, body: `💎 ${d.data?.title || ""}${note ? " · " + note : ""}`, tag: `auto-${d.id}-${d.plat}`, url: link || APP });
+  };
+  const fail = async (d: any, e: unknown) => {
+    failed++;
+    const err = String((e as Error)?.message || e).slice(0, 300);
+    console.error("autopost", d.id, d.plat, err);
+    await mark(d, "failed", { err });
+    await tell({ title: `❌ ลง ${PL[d.plat]} อัตโนมัติไม่สำเร็จ → ลงเองด้วย`, body: `💎 ${d.data?.title || ""} · ${err}`, tag: `auto-${d.id}-${d.plat}`, url: APP });
+  };
+  for (const d of due) {
+    try {
+      if (!cfg?.page_token) throw new Error("ยังไม่ได้เชื่อม FB/IG (แอดมินกด 🤖 เชื่อม FB/IG)");
+      if (d.plat === "fb") { const r = await postFB(cfg, d.data); await done(d, r.link, r.note); continue; }
+      let info = await igStart(cfg, d.data);
+      await sleep(4000);
+      const r = await igStep(cfg, info);
+      if (r.link) await done(d, r.link, info.note); else { info = r.info; waiting++; await mark(d, "ig_wait", info); }
+    } catch (e) { await fail(d, e); }
+  }
+  for (const w of wait) {
+    try {
+      if (!cfg?.page_token) throw new Error("ยังไม่ได้เชื่อม FB/IG");
+      if (Date.now() - new Date(w.created_at).getTime() > 60 * 60 * 1000) throw new Error("IG ประมวลผลวิดีโอนานเกิน 1 ชม.");
+      const r = await igStep(cfg, w.info);
+      if (r.link) await done(w, r.link, w.info?.note); else { waiting++; await mark(w, "ig_wait", r.info); }
+    } catch (e) { await fail(w, e); }
+  }
+  return { posted, failed, waiting };
+}
+
+// Admin connects the Page: gives a long-lived user token, we keep only the Page token (it does not expire).
+async function metaSetup(token: string, pageId?: string) {
+  if (!token) return { error: "ใส่โทเคนก่อน" };
+  try {
+    const d = (await graph("debug_token", { input_token: token, access_token: token }, "GET")).data;
+    if (d?.expires_at && d.expires_at * 1000 < Date.now() + 3 * 86400000) return { error: "short", msg: "โทเคนนี้เป็นแบบสั้น (หมดใน 1–2 ชม.) → กด Extend Access Token ก่อน แล้วคัดลอกตัวใหม่" };
+  } catch { /* debug is best effort */ }
+  let pages: any[];
+  try { pages = (await graph("me/accounts", { fields: "id,name,access_token,instagram_business_account{id,username}", limit: "100", access_token: token }, "GET")).data || []; }
+  catch (e) { return { error: "bad", msg: "โทเคนใช้ไม่ได้: " + (e as Error).message }; }
+  if (!pages.length) return { error: "nopage", msg: "ไม่เจอเพจ → ตอนกด Generate Access Token ต้องติ๊กเลือกเพจร้านด้วย" };
+  if (pages.length > 1 && !pageId) return { pages: pages.map((p) => ({ id: p.id, name: p.name, ig: p.instagram_business_account?.username || null })) };
+  const p = pages.find((x) => x.id === (pageId || pages[0].id));
+  if (!p?.access_token) return { error: "noperm", msg: "โทเคนไม่มีสิทธิ์จัดการเพจนี้" };
+  try {
+    const d = (await graph("debug_token", { input_token: p.access_token, access_token: token }, "GET")).data;
+    if (d?.expires_at && d.expires_at * 1000 < Date.now() + 30 * 86400000) return { error: "short", msg: "โทเคนนี้เป็นแบบสั้น → กด Extend Access Token ก่อน แล้วคัดลอกตัวใหม่" };
+    const need = ["pages_manage_posts", "instagram_content_publish"].filter((x) => !(d?.scopes || []).includes(x));
+    if (d?.scopes && need.length) return { error: "noperm", msg: "โทเคนขาดสิทธิ์: " + need.join(", ") };
+  } catch { /* best effort */ }
+  const cfg: MetaCfg = { page_id: p.id, page_name: p.name, page_token: p.access_token, ig_id: p.instagram_business_account?.id, ig_name: p.instagram_business_account?.username, since: new Date().toISOString() };
+  await rpc("meta_cfg_set", { cfg: JSON.stringify(cfg) });
+  return { ok: true, page: cfg.page_name, ig: cfg.ig_name || null };
+}
+
+async function signedInUser(req: Request) {
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: PUB, Authorization: "Bearer " + tok } });
+  return u.ok ? (await u.json()).id as string : null;
+}
+async function isAdmin(id: string) {
+  const r = await fetch(`${SB}/rest/v1/profiles?id=eq.${encodeURIComponent(id)}&select=role,approved`, { headers: svcHeaders() });
+  const [p] = r.ok ? await r.json() : [];
+  return !!p && p.role === "admin" && p.approved;
 }
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
@@ -120,7 +291,17 @@ Deno.serve(async (req) => {
       const { due, subs } = await rpc("push_due") as { due: { id: string; kind: string; data: any }[]; subs: Sub[] };
       let sent = 0;
       for (const d of due) for (const s of subs) if ((await send(s, message(d.kind, { ...d.data, id: d.id }))) < 300) sent++;
-      return json({ due: due.length, devices: subs.length, sent });
+      let auto: unknown = null;
+      try { auto = await autopost(subs); } catch (e) { console.error("autopost", e); auto = { error: String(e) }; }
+      return json({ due: due.length, devices: subs.length, sent, auto });
+    }
+
+    if (q.has("metasetup")) {
+      const id = await signedInUser(req);
+      if (!id) return json({ error: "not signed in" }, 401);
+      if (!(await isAdmin(id))) return json({ error: "admins only" }, 403);
+      const b = await req.json().catch(() => ({}));
+      return json(await metaSetup(String(b.token || "").trim(), b.page ? String(b.page) : undefined));
     }
 
     if (q.has("test") || q.has("testall")) {

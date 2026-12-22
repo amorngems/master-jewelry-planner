@@ -255,6 +255,10 @@ header .pri:hover{background:linear-gradient(180deg,#fff,#f1f4f9);box-shadow:0 1
 .tag.wait{background:#fbefe3;color:#9a5a1c}
 .urow .acts{align-items:center}.urow .acts button{min-height:34px}
 
+/* auto-post */
+.autoW{margin-top:10px;padding:10px 12px;border:1px solid #e3e9f3;border-radius:12px;background:#f7f9fd;display:grid;gap:4px}
+.autoW small{color:var(--mut);font-size:12.5px}.autoW.warn small{color:var(--warn)}
+.auto{font-size:12.5px;color:var(--blueD);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px}.auto .bad{color:var(--warn)}.auto a{color:inherit}
 /* LINE + multi files */
 .prevGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
 .prevGrid:empty{display:none}
@@ -308,7 +312,7 @@ dialog[open]::backdrop{animation:fadeIn .22s}
     <div class="stats" id="stats"></div>
   </div>
   <button class="pri shine" id="addBtn"><span class="plus">+</span> เพิ่มชิ้นงาน</button>
-  <div class="usr"><span id="who"></span><button id="adminBtn" hidden>จัดการผู้ใช้ <span id="pendN"></span></button><button id="pushBtn">🔔 แจ้งเตือน</button><button id="calBtn">ลงปฏิทินมือถือ</button><button id="pwBtn">เปลี่ยนรหัสผ่าน</button><button id="outBtn">ออกจากระบบ</button></div>
+  <div class="usr"><span id="who"></span><button id="adminBtn" hidden>จัดการผู้ใช้ <span id="pendN"></span></button><button id="metaBtn" hidden>🤖 เชื่อม FB/IG</button><button id="pushBtn">🔔 แจ้งเตือน</button><button id="calBtn">ลงปฏิทินมือถือ</button><button id="pwBtn">เปลี่ยนรหัสผ่าน</button><button id="outBtn">ออกจากระบบ</button></div>
 </div></header>
 
 <div id="due"><div class="wrap">
@@ -349,6 +353,27 @@ dialog[open]::backdrop{animation:fadeIn .22s}
   <div class="foot"><span></span><button>ปิด</button></div>
 </form></dialog>
 
+<dialog id="metaDlg"><form method="dialog" style="padding:24px;display:grid;gap:14px">
+  <h2 style="font-size:22px">🤖 เชื่อม Facebook / Instagram</h2>
+  <p class="note" style="margin:0">เชื่อมครั้งเดียว · งานที่ติ๊ก <b>🤖 ให้ระบบลงเอง</b> จะโพสต์ลงเพจ FB และ IG ให้เมื่อถึงเวลา แล้วเด้งแจ้งผลทุกเครื่อง</p>
+  <div id="metaSt" class="calBody"><p class="empty">กำลังโหลด…</p></div>
+  <details class="more" id="metaHow"><summary>วิธีเอาโทเคน (ทำครั้งเดียว)</summary><div class="moreIn" style="font-size:14px;line-height:1.7">
+    <ol style="margin:0;padding-left:20px">
+      <li>เปิด <b>developers.facebook.com</b> → My Apps → <b>Create App</b> (ใช้บัญชี FB ที่เป็นแอดมินเพจร้าน)</li>
+      <li>เปิด <b>Graph API Explorer</b> (เมนู Tools) → เลือกแอปที่สร้าง → User or Page: <b>User Token</b></li>
+      <li>ติ๊กสิทธิ์: <code>pages_show_list</code> <code>pages_read_engagement</code> <code>pages_manage_posts</code> <code>instagram_basic</code> <code>instagram_content_publish</code> <code>business_management</code></li>
+      <li><b>Generate Access Token</b> → เลือกเพจร้าน + IG ร้าน → อนุญาต</li>
+      <li>กดไอคอน ⓘ หน้าโทเคน → <b>Open in Access Token Tool</b> → <b>Extend Access Token</b> → คัดลอกโทเคนตัวใหม่</li>
+      <li>วางในช่องด้านล่าง → กด <b>เชื่อม</b></li>
+    </ol>
+    <small>IG ต้องเป็นบัญชี Business/Creator และผูกกับเพจ FB แล้ว · ระบบเก็บโทเคนไว้ใน Supabase Vault ไม่มีใครเปิดดูจากแอปได้</small>
+  </div></details>
+  <label>โทเคน (Extend แล้ว)<textarea id="metaTok" rows="3" autocomplete="off" spellcheck="false" placeholder="EAA…"></textarea></label>
+  <div id="metaPages" class="calBody" hidden></div>
+  <small id="metaRes"></small>
+  <div class="foot"><button type="button" id="metaOff" style="color:var(--warn)" hidden>ยกเลิกการเชื่อม</button><span style="display:flex;gap:8px"><button>ปิด</button><button type="button" class="pri" id="metaGo">เชื่อม</button></span></div>
+</form></dialog>
+
 <dialog id="calDlg"><form method="dialog" style="padding:24px;display:grid;gap:14px">
   <h2 style="font-size:22px">เตือนในแอปปฏิทิน</h2>
   <p class="note" style="margin:0">กดครั้งเดียว งานทุกชิ้นที่มีวันที่จะขึ้นในปฏิทินของคุณเอง พร้อมเด้งเตือนก่อน 1 ชม. และตอนถึงเวลา · งานใหม่/แก้ไขอัปเดตเอง</p>
@@ -380,7 +405,9 @@ dialog[open]::backdrop{animation:fadeIn .22s}
       <label><input type="checkbox" id="pFb" checked> Facebook</label>
       <label><input type="checkbox" id="pTt"> TikTok</label>
       <label><input type="checkbox" id="pLn"> LINE OA</label>
-    </div></div>
+    </div>
+    <div class="autoW" id="autoW" hidden><label><input type="checkbox" id="fAuto"> 🤖 ให้ระบบลง FB / IG เองตามเวลา</label>
+      <small id="autoHint">ลงเมื่อสถานะเป็น <b>พร้อมลง</b> และถึงเวลา · ใช้รูป/วิดีโอที่แนบในแอป + แคปชัน · TikTok / LINE ยังลงเอง</small></div></div>
   <div><span style="font-size:14px;color:var(--mut)">สถานะ</span><input type="hidden" id="fStatus"><div class="stSeg" id="stSeg"></div></div>
   <details class="more" id="moreBox"><summary>＋ รายละเอียดเพิ่มเติม <small>ประเภท · บรีฟ · แคปชัน · ลิงก์ Drive</small></summary>
   <div class="moreIn">
@@ -458,6 +485,13 @@ function render(){
     h+=`<div class="day ${k===ymd(t)?"today":""}"><h3>${TH_D[d.getDay()]} ${d.getDate()}</h3>${its.map(x=>`<button class="chip ${x.status==="done"?"done":""}" data-edit="${esc(x.id)}" title="${esc(x.title)}">${esc(x.time||"")} ${esc(x.title)}</button>`).join("")}</div>`}
   $("cal").innerHTML=h;
 }
+function autoLine(it){
+  const L=it.autoLog||{},want=(it.plats||[]).filter(p=>p==="fb"||p==="ig");
+  const res=want.filter(p=>L[p]).map(p=>L[p].ok?`<span>🤖 ${PL[p]} ลงแล้ว ✓${/^https:\/\//.test(L[p].link||"")?` <a href="${esc(L[p].link)}" target="_blank" rel="noopener">ดูโพสต์</a>`:""}</span>`:`<span class="bad" title="${esc(L[p].err||"")}">🤖 ${PL[p]} ไม่สำเร็จ → ลงเอง (${esc((L[p].err||"").slice(0,60))})</span>`);
+  const todo=it.auto&&it.status!=="done"?want.filter(p=>!L[p]&&!(it.posted||[]).includes(p)):[];
+  if(todo.length)res.unshift(`<span>🤖 ระบบลง ${todo.map(p=>PL[p]).join(" · ")} ${it.date?fmt(it.date)+" "+esc(it.time||"10:00"):""}${it.status!=="ready"?" (เมื่อกดพร้อมลง)":""}</span>`);
+  return res.length?`<p class="auto">${res.join("")}</p>`:"";
+}
 function card(it){
   const posted=it.posted||[];
   const late=isLate(it);
@@ -465,6 +499,7 @@ function card(it){
     <h4 data-edit="${esc(it.id)}">${esc(it.title)}</h4>
     <div class="when ${late?"late":""}">${TY[it.type]||""} · ${fmt(it.date)}${it.time&&it.date?" "+esc(it.time):""}${late?" · เลยกำหนด":""}</div>
     ${it.brief?`<p class="brief">${esc(it.brief)}</p>`:""}
+    ${autoLine(it)}
     <div class="plats">${(it.plats||[]).map(p=>`<button class="plat ${posted.includes(p)?"on":""} ${lastTog===it.id+p?"pop":""}" data-tog="${esc(it.id)}" data-p="${p}" aria-pressed="${posted.includes(p)}"><span class="pi">${PICON[p]}</span>${PL[p]}${posted.includes(p)?'<span class="ck">✓</span>':""}</button>`).join("")}</div>
     <div class="acts">${it.status!=="done"?`<button class="nxt" data-next="${esc(it.id)}">${ST[Math.min(ST.findIndex(x=>x[0]===it.status)+1,2)][1]}<span class="arr">→</span></button>`:""}${/^https:\/\//.test(it.file||"")?`<a href="${esc(it.file)}" target="_blank" rel="noopener" class="lnk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10H3z"/></svg>เปิดไฟล์ใน Drive</a>`:it.file?`<span class="when">ไฟล์: ${esc(it.file)}</span>`:""}</div>
   </div></div>`;
@@ -498,7 +533,7 @@ async function remove(id){
   const it=items.find(x=>x.id===id);items=items.filter(x=>x.id!==id);schedule();
   busy(1);const r=await retry(()=>sb.from("posts").delete().eq("id",id));busy(-1);
   if(r?.error){if(it){items.push(it);schedule()}toast("ลบไม่สำเร็จ ลองอีกครั้ง");return}
-  const ps=mediaOf(it).map(m=>m.path);if(ps.length)sb.storage.from("media").remove(ps);
+  const ps=mediaOf(it).flatMap(m=>m.ig&&m.ig!==m.path?[m.path,m.ig]:[m.path]);if(ps.length)sb.storage.from("media").remove(ps);
 }
 let loading=null;
 function loadAll(){
@@ -546,6 +581,30 @@ async function fitFile(f,limit){
   throw new Error("big");
 }
 const LIMIT=50*1024*1024-200*1024;
+// Instagram only takes JPEG photos between 4:5 (tall) and 1.91:1 (wide), up to 8 MB.
+// For each photo we keep the original for FB and add an IG copy (white side bars if needed) → m.ig
+async function igPrep(list,id){
+  for(const m of list){if(m.ig||m.cover||String(m.type).startsWith("video"))continue;
+    try{const{data:blob,error}=await sb.storage.from("media").download(m.path);if(error)throw error;
+      const u=URL.createObjectURL(blob);let img;try{img=await loadImg(u)}finally{URL.revokeObjectURL(u)}
+      const w=img.naturalWidth,h=img.naturalHeight,r=w/h;
+      if(m.type==="image/jpeg"&&r>=.8&&r<=1.91&&blob.size<=8e6&&w<=4000){m.ig=m.path;continue}
+      let cw=w,ch=h;if(r<.8)cw=Math.round(h*.8);else if(r>1.91)ch=Math.round(w/1.91);
+      const s=Math.min(1,1440/cw),c=document.createElement("canvas");c.width=Math.round(cw*s);c.height=Math.round(ch*s);
+      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+      x.drawImage(img,Math.round((cw-w)/2*s),Math.round((ch-h)/2*s),Math.round(w*s),Math.round(h*s));
+      const b=await toBlob(c,.92);if(!b)throw new Error("canvas");
+      const path=m.path.replace(/\.[^./]+$/,"")+".ig.jpg";
+      const up=await retry(()=>sb.storage.from("media").upload(path,b,{contentType:"image/jpeg",upsert:true}));if(up?.error)throw up.error;
+      m.ig=path}
+    catch(e){console.error("igPrep",e);toast("เตรียมรูปสำหรับ IG ไม่ได้ 1 รูป (เช่นไฟล์ HEIC) → IG อาจไม่รับ")}}
+}
+let metaOn=false;
+async function metaLoad(){const{data,error}=await sb.rpc("meta_status");metaOn=!error&&!!data?.connected;$("autoW").hidden=!metaOn;return error?null:data}
+function autoUI(){const any=$("pIg").checked||$("pFb").checked;$("fAuto").disabled=!any;if(!any)$("fAuto").checked=false;
+  $("autoW").classList.toggle("warn",$("fAuto").checked&&$("fStatus").value!=="ready");
+  $("autoHint").innerHTML=$("fAuto").checked&&$("fStatus").value!=="ready"?"⚠️ ตอนนี้ยังไม่ลง → ระบบจะลงให้เมื่อสถานะเป็น <b>พร้อมลง</b>":"ลงเมื่อสถานะเป็น <b>พร้อมลง</b> และถึงเวลา · ใช้รูป/วิดีโอที่แนบในแอป + แคปชัน · TikTok / LINE ยังลงเอง"}
+["pIg","pFb","fAuto"].forEach(i=>$(i).addEventListener("change",autoUI));$("stSeg").addEventListener("click",()=>setTimeout(autoUI));
 let dlgMedia=[],newFiles=[];
 const mediaOf=it=>it?.media||(it?.thumb?[{path:it.thumb,type:it.thumbType||""}]:[]);
 function renderPrev(){
@@ -561,7 +620,7 @@ function openDlg(it){
   $("dlgTitle").textContent=it?"แก้ไขชิ้นงาน":"เพิ่มชิ้นงาน";
   $("fTitle").value=it?.title||"";$("fType").value=it?.type||"photo";setSt(normSt({status:it?.status||"prep"}).status);$("moreBox").open=!!(it&&(it.brief||it.cap||it.file));
   $("fDate").value=it?.date||ymd(new Date());$("fTime").value=it?.time||"19:00";$("fCap").value=it?.cap||"";$("fBrief").value=it?.brief||"";dlgMedia=mediaOf(it).slice();newFiles=[];$("fSplit").checked=false;$("fFile").value=it?.file||"";
-  const p=it?.plats||["ig","fb"];$("pIg").checked=p.includes("ig");$("pFb").checked=p.includes("fb");$("pTt").checked=p.includes("tt");$("pLn").checked=p.includes("ln");
+  const p=it?.plats||["ig","fb"];$("pIg").checked=p.includes("ig");$("pFb").checked=p.includes("fb");$("pTt").checked=p.includes("tt");$("pLn").checked=p.includes("ln");$("fAuto").checked=!!it?.auto;autoUI();
   $("fUp").value="";$("delBtn").style.visibility=it?"visible":"hidden";
   renderPrev();$("dlg").showModal();
 }
@@ -577,6 +636,11 @@ $("frm").addEventListener("submit",async e=>{
   const it=Object.assign(editing||{id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),posted:[],created:Date.now()},{
     title:$("fTitle").value.trim(),type:$("fType").value,status:$("fStatus").value,date:$("fDate").value,time:$("fTime").value,
     cap:$("fCap").value,brief:$("fBrief").value,file:$("fFile").value.trim(),plats});
+  it.auto=metaOn&&$("fAuto").checked&&plats.some(p=>p==="fb"||p==="ig");
+  if(it.auto){
+    if(!it.date){toast("ลงอัตโนมัติต้องใส่วันที่จะลง");return}
+    if(!dlgMedia.concat(newFiles).some(m=>!m.cover)){toast("ลงอัตโนมัติต้องแนบรูป/วิดีโอในแอปอย่างน้อย 1 ไฟล์");return}
+  }
   it.posted=(it.posted||[]).filter(p=>plats.includes(p));
   if(it.status==="done"&&it.posted.length<plats.length)it.posted=plats.slice();
   if($("saveBtn").disabled)return;
@@ -591,7 +655,8 @@ $("frm").addEventListener("submit",async e=>{
       const r=await retry(()=>sb.storage.from("media").upload(path,g,{contentType:g.type,upsert:false}));if(r?.error)throw r.error;up.push({path,type:g.type,...(g._cover?{cover:g._cover}:{})})}
     catch(err){toast(f.name+(err.message==="codec"||err.message==="big"?" ใหญ่เกินและย่อไม่ได้ → ใส่ลิงก์ Drive แทน":" อัปโหลดไม่สำเร็จ"))}}
   $("saveBtn").disabled=false;
-  const gone=before.filter(p=>!keep.some(m=>m.path===p));if(gone.length)sb.storage.from("media").remove(gone);
+  const gone=mediaOf(editing).filter(m=>!keep.some(k=>k.path===m.path)).flatMap(m=>m.ig&&m.ig!==m.path?[m.path,m.ig]:[m.path]);if(gone.length)sb.storage.from("media").remove(gone);
+  if(it.auto&&plats.includes("ig")){const all=keep.concat(up);if(all.some(m=>!m.ig&&!m.cover&&!String(m.type).startsWith("video"))){toast("เตรียมรูปสำหรับ IG …");await igPrep(all,it.id)}}
   const setMedia=(x,list)=>{x.media=list;x.thumb=list[0]?.path||"";x.thumbType=list[0]?.type||"";return x};
   if(split&&up.length){
     $("dlg").close();
@@ -653,7 +718,8 @@ async function enter2(session){
   $("auth").hidden=true;$("app").hidden=false;
   $("who").textContent=(p.name||p.email)+(p.role==="admin"?" · แอดมิน":"");
   $("adminBtn").hidden=p.role!=="admin";
-  enteredId=session.user.id;await loadAll();live();setNet();if(p.role==="admin")countPending();
+  $("metaBtn").hidden=p.role!=="admin";
+  enteredId=session.user.id;await loadAll();live();setNet();metaLoad();if(p.role==="admin")countPending();
 }
 function addOut(){$("aLinks").innerHTML='<button type="button" class="linkBtn" id="aOut">ออกจากระบบ</button>';$("aOut").onclick=()=>sb.auth.signOut()}
 $("outBtn").onclick=async()=>{await pushDrop().catch(()=>{});sb.auth.signOut()};
@@ -737,6 +803,28 @@ async function loadCal(){
   <small>⚠️ ลิงก์นี้ใครได้ไปก็เห็นตารางงาน อย่าส่งนอกทีม</small>`;
   $("calCopy").onclick=async()=>{try{await navigator.clipboard.writeText(h);toast("คัดลอกแล้ว")}catch{$("calUrl").select()}};
 }
+// auto-post: admin connects the Facebook Page (+ Instagram)
+async function metaRender(){const b=$("metaSt");b.innerHTML='<p class="empty">กำลังโหลด…</p>';const st=await metaLoad();
+  if(!st){b.innerHTML='<p class="empty">ยังใช้ไม่ได้ → แอดมินต้องรัน <b>autopost.sql</b> ใน Supabase ก่อน</p>';$("metaOff").hidden=true;return}
+  $("metaOff").hidden=!st.connected;$("metaHow").open=!st.connected;
+  b.innerHTML=st.connected?`<p style="margin:0">✅ เชื่อมแล้ว · เพจ <b>${esc(st.page||"-")}</b> · IG ${st.ig?"<b>@"+esc(st.ig)+"</b>":'<span style="color:var(--warn)">ยังไม่ผูก (ลงได้แค่ FB)</span>'}</p><small style="color:var(--mut)">จะเปลี่ยนเพจ → วางโทเคนใหม่แล้วกดเชื่อม</small>`:'<p style="margin:0">ยังไม่ได้เชื่อม</p>'}
+async function metaConnect(page){const r=$("metaRes"),tok=$("metaTok").value.trim();if(!tok){r.textContent="วางโทเคนก่อน";return}
+  $("metaGo").disabled=true;r.textContent="กำลังเชื่อม…";
+  try{const{data:{session}}=await sb.auth.getSession();
+    const x=await fetch(pushFn("metasetup=1"),{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({token:tok,page})});
+    const j=await x.json().catch(()=>({}));
+    if(x.status===403)r.textContent="เฉพาะแอดมินเท่านั้น";
+    else if(!x.ok)r.textContent="เชื่อมไม่สำเร็จ (แอดมินต้องอัปเดตฟังก์ชัน push ใน Supabase ก่อน)";
+    else if(j.pages){const pg=$("metaPages");pg.hidden=false;pg.innerHTML="<small>บัญชีนี้มีหลายเพจ → เลือกเพจร้าน</small>"+j.pages.map(p=>`<button type="button" class="calA" data-pg="${esc(p.id)}">${esc(p.name)}${p.ig?" · IG @"+esc(p.ig):""}</button>`).join("");r.textContent=""}
+    else if(j.ok){$("metaTok").value="";$("metaPages").hidden=true;r.textContent="✅ เชื่อมแล้ว";toast("เชื่อม FB/IG แล้ว");metaRender()}
+    else r.textContent="❌ "+(j.msg||j.error||"เชื่อมไม่สำเร็จ");
+  }catch{r.textContent="เชื่อมไม่สำเร็จ ตรวจอินเทอร์เน็ต"}
+  $("metaGo").disabled=false}
+$("metaBtn").onclick=()=>{$("metaRes").textContent="";$("metaPages").hidden=true;$("metaDlg").showModal();metaRender()};
+$("metaGo").onclick=()=>metaConnect();
+$("metaPages").addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(b)metaConnect(b.dataset.pg)});
+$("metaOff").onclick=async()=>{const b=$("metaOff");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="กดอีกครั้งเพื่อยืนยัน";setTimeout(()=>{b.dataset.sure="";b.textContent="ยกเลิกการเชื่อม"},3000);return}
+  const{error}=await sb.rpc("meta_disconnect");toast(error?"ยกเลิกไม่สำเร็จ":"ยกเลิกการเชื่อมแล้ว · งานที่ตั้งไว้จะไม่ลงเอง");metaRender()};
 $("calBtn").onclick=()=>{$("calRotate").hidden=!(me&&me.role==="admin");$("calDlg").showModal();loadCal()};
 $("calRotate").onclick=async()=>{if(!confirm("รีเซ็ตลิงก์? ทุกคนที่ลงปฏิทินไว้ต้องกดลงใหม่"))return;const{error}=await sb.rpc("calendar_rotate_key");if(error){toast("รีเซ็ตไม่สำเร็จ");return}toast("รีเซ็ตแล้ว ส่งให้ทีมกดลงใหม่");loadCal()};
 $("pwCancel").onclick=()=>$("pwDlg").close();
