@@ -112,7 +112,7 @@ function message(kind: string, it: any) {
 }
 
 // ---------- Auto-post to Facebook Page + Instagram (Meta Graph API) ----------
-const G = "https://graph.facebook.com/v23.0";
+const G = "https://graph.facebook.com/v25.0";
 type MetaCfg = { page_id: string; page_name: string; page_token: string; ig_id?: string; ig_name?: string; since?: string };
 async function graph(path: string, params: Record<string, string>, method = "POST") {
   const body = new URLSearchParams(params);
