@@ -4,13 +4,18 @@
 //   POST ?run=1   -> called by pg_cron every 5 minutes with header x-cron-key; sends due reminders
 //   POST ?test=1  -> called by a signed-in user (Authorization: Bearer <their token>); sends a test to their own devices
 //   POST ?testall=1 -> admins only; sends a test to every device of every approved user
-//   POST ?metasetup=1 -> admins only; body {token, page?}: connects the Facebook Page (+ its Instagram) for auto-posting
+//   POST ?metasetup=1 -> admins only; body {token, page?, ch: "m"|"a"}: connects a channel's Facebook Page (+ its Instagram) for auto-posting
 // ?run also auto-posts to Facebook/Instagram the posts marked "auto" whose time has come (see autopost.sql),
 // and deletes the files of posts that have been done for 7 days (see cleanup.sql).
 const SB = Deno.env.get("SUPABASE_URL") || "https://eepkenjapxtmtcriqkpe.supabase.co";
 const APP = "https://amorngems.github.io/master-jewelry-planner/";
 const PUB = "sb_publishable_D12VmEwknHeexfWOTXFc7A_AYz-Cly_";
-const PL: Record<string, string> = { ig: "IG", fb: "FB", tt: "TikTok", ln: "LINE OA" };
+const PL0: Record<string, string> = { ig: "IG", fb: "FB", tt: "TikTok", ln: "LINE OA" };
+// Two channels for FB/IG: Master = ig, fb · amorngems = aig, afb. TikTok (tt) / LINE OA (ln) are single, posted by hand.
+const chOf = (p: string) => p === "aig" || p === "afb" ? "a" : "m";
+const baseP = (p: string) => chOf(p) === "a" ? p.slice(1) : p;
+const CHN: Record<string, string> = { m: "Master", a: "amorngems" };
+const PL = new Proxy({} as Record<string, string>, { get: (_t, p: string) => (PL0[baseP(p)] || p) + (["ig", "fb"].includes(baseP(p)) ? " " + CHN[chOf(p)] : "") });
 
 function serviceKey(): string {
   const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -98,7 +103,7 @@ async function send(sub: Sub, msg: Record<string, unknown>) {
 }
 
 function message(kind: string, it: any) {
-  const auto = it.auto && it.status === "ready" ? (it.plats || []).filter((p: string) => (p === "fb" || p === "ig") && !(it.posted || []).includes(p)) : [];
+  const auto = it.auto && it.status === "ready" ? (it.plats || []).filter((p: string) => ["fb", "ig"].includes(baseP(p)) && !(it.posted || []).includes(p)) : [];
   const left = (it.plats || []).filter((p: string) => !(it.posted || []).includes(p) && !auto.includes(p)).map((p: string) => PL[p] || p);
   const when = it.time || "10:00";
   const parts = [`💎 ${it.title || "(ไม่มีชื่อ)"}`];
@@ -115,6 +120,7 @@ function message(kind: string, it: any) {
 // ---------- Auto-post to Facebook Page + Instagram (Meta Graph API) ----------
 const G = "https://graph.facebook.com/v25.0";
 type MetaCfg = { page_id: string; page_name: string; page_token: string; ig_id?: string; ig_name?: string; since?: string };
+type MetaAll = Record<string, MetaCfg | undefined>;
 async function graph(path: string, params: Record<string, string>, method = "POST") {
   const body = new URLSearchParams(params);
   const r = method === "GET" ? await fetch(`${G}/${path}?${body}`) : await fetch(`${G}/${path}`, { method, body });
@@ -204,7 +210,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function autopost(subs: Sub[]) {
   const { due, wait } = await rpc("autopost_due") as { due: any[]; wait: any[] };
   if (!due.length && !wait.length) return { posted: 0, failed: 0, waiting: 0 };
-  const cfg = await rpc("meta_cfg_get") as MetaCfg | null;
+  const all = (await rpc("meta_cfg_get") || {}) as MetaAll;
   let posted = 0, failed = 0, waiting = 0;
   const tell = (msg: Record<string, unknown>) => Promise.all(subs.map((s) => send(s, msg)));
   const mark = (d: any, st: string, info: unknown) => rpc("autopost_mark", { pid: d.id, pl: d.plat, t: d.at, st, inf: info });
@@ -222,8 +228,9 @@ async function autopost(subs: Sub[]) {
   };
   for (const d of due) {
     try {
-      if (!cfg?.page_token) throw new Error("ยังไม่ได้เชื่อม FB/IG (แอดมินกด 🤖 เชื่อม FB/IG)");
-      if (d.plat === "fb") { const r = await postFB(cfg, d.data); await done(d, r.link, r.note); continue; }
+      const cfg = all[chOf(d.plat)];
+      if (!cfg?.page_token) throw new Error(`ยังไม่ได้เชื่อมช่อง ${CHN[chOf(d.plat)]} (แอดมินกด 🤖 เชื่อม FB/IG)`);
+      if (baseP(d.plat) === "fb") { const r = await postFB(cfg, d.data); await done(d, r.link, r.note); continue; }
       let info = await igStart(cfg, d.data);
       await sleep(4000);
       const r = await igStep(cfg, info);
@@ -232,7 +239,8 @@ async function autopost(subs: Sub[]) {
   }
   for (const w of wait) {
     try {
-      if (!cfg?.page_token) throw new Error("ยังไม่ได้เชื่อม FB/IG");
+      const cfg = all[chOf(w.plat)];
+      if (!cfg?.page_token) throw new Error(`ยังไม่ได้เชื่อมช่อง ${CHN[chOf(w.plat)]}`);
       if (Date.now() - new Date(w.created_at).getTime() > 60 * 60 * 1000) throw new Error("IG ประมวลผลวิดีโอนานเกิน 1 ชม.");
       const r = await igStep(cfg, w.info);
       if (r.link) await done(w, r.link, w.info?.note); else { waiting++; await mark(w, "ig_wait", r.info); }
@@ -242,7 +250,8 @@ async function autopost(subs: Sub[]) {
 }
 
 // Admin connects the Page: gives a long-lived user token, we keep only the Page token (it does not expire).
-async function metaSetup(token: string, pageId?: string) {
+async function metaSetup(token: string, pageId?: string, ch = "m") {
+  if (ch !== "m" && ch !== "a") return { error: "bad channel" };
   if (!token) return { error: "ใส่โทเคนก่อน" };
   try {
     const d = (await graph("debug_token", { input_token: token, access_token: token }, "GET")).data;
@@ -262,13 +271,15 @@ async function metaSetup(token: string, pageId?: string) {
     if (d?.scopes && need.length) return { error: "noperm", msg: "โทเคนขาดสิทธิ์: " + need.join(", ") };
   } catch { /* best effort */ }
   const cfg: MetaCfg = { page_id: p.id, page_name: p.name, page_token: p.access_token, ig_id: p.instagram_business_account?.id, ig_name: p.instagram_business_account?.username, since: new Date().toISOString() };
-  await rpc("meta_cfg_set", { cfg: JSON.stringify(cfg) });
+  const all = (await rpc("meta_cfg_get") || {}) as MetaAll;
+  all[ch] = cfg;
+  await rpc("meta_cfg_set", { cfg: JSON.stringify(all) });
   return { ok: true, page: cfg.page_name, ig: cfg.ig_name || null };
 }
 
 // 7 days after a post is done, delete its files (the card stays). See cleanup.sql.
 async function cleanup() {
-  const rows = await rpc("cleanup_take") as { id: string; media: M[] }[];
+  const rows = (await rpc("cleanup_take") || []) as { id: string; media: M[] }[];
   let removed = 0;
   for (const r of rows) {
     const paths = [...new Set(r.media.flatMap((m) => [m.path, m.ig]).filter((x): x is string => !!x))];
@@ -320,7 +331,7 @@ Deno.serve(async (req) => {
       if (!id) return json({ error: "not signed in" }, 401);
       if (!(await isAdmin(id))) return json({ error: "admins only" }, 403);
       const b = await req.json().catch(() => ({}));
-      return json(await metaSetup(String(b.token || "").trim(), b.page ? String(b.page) : undefined));
+      return json(await metaSetup(String(b.token || "").trim(), b.page ? String(b.page) : undefined, String(b.ch || "m")));
     }
 
     if (q.has("test") || q.has("testall")) {

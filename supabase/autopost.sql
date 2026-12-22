@@ -1,4 +1,4 @@
--- Auto-post to Facebook Page + Instagram at the planned time.
+-- Auto-post to Facebook Page + Instagram at the planned time, for 2 channels: Master (fb, ig) and amorngems (afb, aig).
 -- The Edge Function "push" (already called by pg_cron every 5 minutes) does the posting.
 -- A post is sent automatically only when: "🤖 ลงอัตโนมัติ" is ticked, status = พร้อมลง (ready),
 -- and the planned time has arrived (up to 2 hours late; after that it is left for staff to post by hand).
@@ -8,7 +8,7 @@
 -- 1) One row per (post, platform, planned time): stops double posting
 create table if not exists public.autopost_log (
   post_id text not null,
-  plat text not null check (plat in ('fb', 'ig')),
+  plat text not null check (plat in ('fb', 'ig', 'afb', 'aig')),   -- a* = amorngems channel
   at timestamptz not null,
   state text not null default 'working',   -- working | ig_wait | done | failed
   info jsonb not null default '{}'::jsonb,
@@ -18,7 +18,7 @@ create table if not exists public.autopost_log (
 );
 alter table public.autopost_log enable row level security;
 
--- 2) Meta connection (service only)
+-- 2) Meta connection (service only). One JSON object: {"m": {...Master page}, "a": {...amorngems page}}
 create or replace function public.meta_cfg_get()
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare t text;
@@ -36,22 +36,26 @@ begin
   else perform vault.update_secret(sid, cfg); end if;
 end $$;
 
--- What the app may see (approved users): page / IG names, never the token
+-- What the app may see (approved users): page / IG names per channel, never the token
 create or replace function public.meta_status()
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare c jsonb;
+declare c jsonb; k text; res jsonb := '{}'::jsonb;
 begin
   if not public.is_approved() then raise exception 'not approved' using errcode = '42501'; end if;
-  c := public.meta_cfg_get();
-  if c is null then return jsonb_build_object('connected', false); end if;
-  return jsonb_build_object('connected', true, 'page', c->>'page_name', 'ig', c->>'ig_name', 'since', c->>'since');
+  c := coalesce(public.meta_cfg_get(), '{}'::jsonb);
+  foreach k in array array['m', 'a'] loop
+    res := res || jsonb_build_object(k, case when c->k->>'page_token' is null then jsonb_build_object('connected', false)
+      else jsonb_build_object('connected', true, 'page', c->k->>'page_name', 'ig', c->k->>'ig_name', 'since', c->k->>'since') end);
+  end loop;
+  return res;
 end $$;
 
-create or replace function public.meta_disconnect()
+drop function if exists public.meta_disconnect();
+create or replace function public.meta_disconnect(ch text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'admins only' using errcode = '42501'; end if;
-  perform public.meta_cfg_set('');
+  perform public.meta_cfg_set((coalesce(public.meta_cfg_get(), '{}'::jsonb) - ch)::text);
 end $$;
 
 -- 3) Posts whose time has come. Each (post, platform, time) is claimed once.
@@ -62,7 +66,7 @@ begin
   with cand as (
     select p.id, p.data, pl.plat, public.mj_bkk_ts(p.data->>'date', p.data->>'time') as at
     from posts p
-    cross join (values ('fb'), ('ig')) pl(plat)
+    cross join (values ('fb'), ('ig'), ('afb'), ('aig')) pl(plat)
     where p.data->>'auto' = 'true'
       and p.data->>'status' = 'ready'
       and coalesce(p.data->>'date','') ~ '^\d{4}-\d{2}-\d{2}$'
@@ -123,8 +127,8 @@ revoke all on function public.autopost_mark(text, text, timestamptz, text, jsonb
 grant execute on function public.meta_cfg_get(), public.meta_cfg_set(text), public.autopost_due(),
   public.autopost_mark(text, text, timestamptz, text, jsonb) to service_role;
 revoke all on function public.meta_status() from public, anon;
-revoke all on function public.meta_disconnect() from public, anon;
-grant execute on function public.meta_status(), public.meta_disconnect() to authenticated;
+revoke all on function public.meta_disconnect(text) from public, anon;
+grant execute on function public.meta_status(), public.meta_disconnect(text) to authenticated;
 
 -- 4) Give the function more time per run (uploading to Meta can take a while)
 select cron.unschedule('push-reminders') where exists (select 1 from cron.job where jobname = 'push-reminders');

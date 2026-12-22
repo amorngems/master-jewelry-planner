@@ -14,8 +14,8 @@ const DEFAULT_TIME = '10:00';            // used when an item has no time
 const SUPABASE_URL = 'https://eepkenjapxtmtcriqkpe.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_D12VmEwknHeexfWOTXFc7A_AYz-Cly_'; // public key, same as the app's config.js
 const APP_URL = 'https://amorngems.github.io/master-jewelry-planner/';
-const PL = { ig: 'IG', fb: 'FB', tt: 'TikTok', ln: 'LINE OA' };
-const PLN = { ig: 'Instagram', fb: 'Facebook', tt: 'TikTok', ln: 'LINE OA' };
+const PL = { ig: 'IG Master', fb: 'FB Master', aig: 'IG amorngems', afb: 'FB amorngems', tt: 'TikTok', ln: 'LINE OA' };
+const PLN = { ig: 'Instagram Master', fb: 'Facebook Master', aig: 'Instagram amorngems', afb: 'Facebook amorngems', tt: 'TikTok', ln: 'LINE OA' };
 const ST = { prep: 'ต้องทำ', ready: 'พร้อมลง', sched: 'พร้อมลง' };
 
 function setup() {

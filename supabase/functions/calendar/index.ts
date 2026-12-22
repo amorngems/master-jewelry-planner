@@ -4,8 +4,13 @@
 const URL_ = "https://eepkenjapxtmtcriqkpe.supabase.co";
 const KEY = "sb_publishable_D12VmEwknHeexfWOTXFc7A_AYz-Cly_"; // public key, same as config.js
 const APP = "https://amorngems.github.io/master-jewelry-planner/";
-const PL: Record<string, string> = { ig: "Instagram", fb: "Facebook", tt: "TikTok", ln: "LINE OA" };
-const SH: Record<string, string> = { ig: "IG", fb: "FB", tt: "TikTok", ln: "LINE OA" };
+// FB/IG per channel: Master = ig, fb · amorngems = aig, afb. TikTok (tt) / LINE OA (ln) are single.
+const CH = (p: string) => p === "aig" || p === "afb" ? " amorngems" : p === "ig" || p === "fb" ? " Master" : "";
+const B = (p: string) => CH(p) === " amorngems" ? p.slice(1) : p;
+const PL0: Record<string, string> = { ig: "Instagram", fb: "Facebook", tt: "TikTok", ln: "LINE OA" };
+const SH0: Record<string, string> = { ig: "IG", fb: "FB", tt: "TikTok", ln: "LINE OA" };
+const PL = new Proxy({} as Record<string, string>, { get: (_t, p: string) => (PL0[B(p)] || p) + CH(p) });
+const SH = new Proxy({} as Record<string, string>, { get: (_t, p: string) => (SH0[B(p)] || p) + CH(p) });
 const ST: Record<string, string> = { prep: "ต้องทำ", ready: "พร้อมลง", sched: "พร้อมลง" };
 const TY: Record<string, string> = { photo: "รูป", video: "วิดีโอ", reel: "Reels", carousel: "อัลบั้ม" };
 
